@@ -8,6 +8,31 @@ import requests
 import urllib.parse
 import secrets
 
+VALID_ROLES = ('admin', 'staff')
+
+def get_user_role(auth0_user):
+    """
+    Return 'admin', 'staff', or None if the user has no recognized role.
+
+    Only reads places that users can't edit themselves. user_metadata is
+    left out on purpose: Auth0 lets users change their own.
+    """
+    auth0_user = auth0_user or {}
+    app_metadata = auth0_user.get('app_metadata') or {}
+    sources = [
+        auth0_user.get('auth0_roles'),
+        app_metadata.get('roles'),
+        (app_metadata.get('authorization') or {}).get('roles'),
+        auth0_user.get(f'https://{AUTH0_DOMAIN}/roles'),
+    ]
+    for roles in sources:
+        if roles:
+            if isinstance(roles, str):
+                roles = [roles]
+            names = {str(role).strip().lower() for role in roles}
+            return next((role for role in VALID_ROLES if role in names), None)
+    return None
+
 class Auth0Auth:
     def __init__(self, auth0_client):
         self.auth0 = auth0_client
@@ -123,6 +148,15 @@ class Auth0Auth:
                 print(f"DEBUG: Error fetching roles: {e}")
                 user_info['auth0_roles'] = []
             
+            # Drop any earlier user's database token before setting up this one
+            session.pop('supabase_token', None)
+            
+            # No role means no access, so don't issue a database token
+            role = get_user_role(user_info)
+            if role is None:
+                session['auth0_user'] = user_info
+                return redirect(url_for('dashboard'))
+            
             # Generate Supabase JWT from Auth0 token
             print(f"DEBUG: Attempting to generate Supabase JWT...")
             print(f"DEBUG: Auth0 access token: {token_info['access_token'][:50]}...")
@@ -131,7 +165,7 @@ class Auth0Auth:
                 from auth0_jwt_handler import auth0_jwt_handler
                 print(f"DEBUG: JWT handler imported successfully")
                 
-                auth0_payload, supabase_token = auth0_jwt_handler.process_auth0_token(token_info['access_token'], user_info)
+                auth0_payload, supabase_token = auth0_jwt_handler.process_auth0_token(token_info['access_token'], user_info, role)
                 print(f"DEBUG: JWT processing completed successfully")
                 
                 # Store both Auth0 and Supabase tokens
@@ -185,7 +219,8 @@ class Auth0Auth:
 
 def login_required_auth0(f):
     """
-    Decorator to require Auth0 authentication
+    Decorator to require an Auth0 login with an admin or staff role.
+    Must go below @app.route, otherwise Flask registers the unprotected function.
     """
     from functools import wraps
     
@@ -193,6 +228,12 @@ def login_required_auth0(f):
     def decorated_function(*args, **kwargs):
         if 'auth0_user' not in session:
             return redirect(url_for('auth0_login'))
+        if get_user_role(session['auth0_user']) is None:
+            return (
+                "Your account doesn't have access to this app. Ask an admin to "
+                f"assign you a role, then <a href=\"{url_for('auth0_logout')}\">log out</a> "
+                "and sign in again."
+            ), 403
         return f(*args, **kwargs)
     
     return decorated_function

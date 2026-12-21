@@ -31,7 +31,7 @@ A full-stack practice management system built for an orthodontic office (origina
 - A log of every scheduled send
 
 **Admin and security**
-- Single sign-on through Auth0, with roles (`admin`, `staff`) read from Auth0 metadata or custom claims
+- Single sign-on through Auth0, with `admin` and `staff` roles. Accounts without a role are blocked
 - Admin-only pages for settings and email schedules
 - After login, Auth0 identities are exchanged for Supabase JWTs, so frontend database access goes through Supabase Row Level Security
 - Postgres triggers keep audit logs of changes to patients, appointments and notes
@@ -112,6 +112,7 @@ Run these SQL files in the Supabase SQL editor:
 | `email_schedules_samples.sql` | Optional sample schedules |
 | `simple_patients_logging.sql`, `simple_appointments_logging.sql`, `simple_general_notes_logging.sql` | Audit-log triggers |
 | `performance_indexes.sql` | Indexes |
+| `secure_rls_policies.sql` | Row Level Security policies. **Run this last**, after all tables exist. It replaces every existing policy on the app's tables |
 
 The app also expects these core tables: `patients`, `appointments`, `treatments`, `payments` and `general_notes`. In Supabase Storage, create a bucket named `patient-images`.
 
@@ -123,7 +124,7 @@ See [`AUTH0_SUPABASE_JWT_SETUP.md`](AUTH0_SUPABASE_JWT_SETUP.md) for configuring
 python app.py
 ```
 
-Then open <http://localhost:5001>. You'll be redirected to Auth0 to sign in. Users without a role default to `staff`. To make someone an admin, assign them the `admin` role in Auth0.
+Then open <http://localhost:5001>. You'll be redirected to Auth0 to sign in. Every user needs an `admin` or `staff` role in Auth0. Anyone without one gets a 403 page. Role changes take effect the next time the user signs in.
 
 ## Deployment
 

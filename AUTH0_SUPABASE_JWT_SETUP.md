@@ -13,40 +13,28 @@ This setup lets users log in with Auth0 (your user management system) and then a
 1. **User logs in** → Auth0 checks their credentials
 2. **Auth0 says "OK"** → Sends back a token saying "this person is verified"
 3. **Flask gets the token** → Verifies it's real and creates a database access token
-4. **User accesses data** → Supabase sees the token and says "OK, you can see everything"
+4. **User accesses data** → Supabase sees the token and says "OK, here's what your role lets you see"
 
 ## Step 1: Set Up Supabase Security Rules
 
-Run this in your Supabase SQL Editor:
+Create the app's tables first, then run [`secure_rls_policies.sql`](secure_rls_policies.sql) in your Supabase SQL Editor. It turns on Row Level Security and replaces any existing policies on the app's tables:
 
-```sql
--- Turn on security for all your tables
-ALTER TABLE patients ENABLE ROW LEVEL SECURITY;
-ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE treatments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE general_notes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+| Tables | Staff | Admin |
+|---|---|---|
+| Patients, appointments, treatments, payments, notes, assessments | Full access | Full access |
+| Settings | Read | Full access |
+| Email schedules | None | Full access |
+| Email schedule logs, audit logs | None | Read |
 
--- Create rules that say "any verified user can access everything"
-CREATE POLICY "Allow all authenticated users" ON patients
-    FOR ALL USING (auth.role() = 'authenticated');
+The policies check the `user_role` claim that Flask adds to each Supabase token. Users who are already signed in must sign in again to get a token with that claim.
 
-CREATE POLICY "Allow all authenticated users" ON appointments
-    FOR ALL USING (auth.role() = 'authenticated');
+### Assign roles in Auth0
 
-CREATE POLICY "Allow all authenticated users" ON treatments
-    FOR ALL USING (auth.role() = 'authenticated');
+1. Go to User Management → Roles and create `admin` and `staff`.
+2. Assign one to every user. Accounts without a role can't use the app.
+3. Under Authentication → Database → your connection, turn on **Disable Sign Ups**.
 
-CREATE POLICY "Allow all authenticated users" ON payments
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Allow all authenticated users" ON general_notes
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Allow all authenticated users" ON settings
-    FOR ALL USING (auth.role() = 'authenticated');
-```
+Flask looks roles up through the Auth0 Management API, so your Auth0 application needs access to it with the `read:users` and `read:roles` scopes.
 
 ## Step 2: Get Your Keys
 
@@ -147,8 +135,8 @@ pip install PyJWT cryptography
 
 ## Security Notes
 
-- Tokens expire after 1 hour for security
-- Only verified users can access the database
+- Supabase tokens expire after 9 hours
+- Only users with an admin or staff role can access the database
 - All access goes through security rules
 - Keep your secrets secret (don't share them)
 

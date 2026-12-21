@@ -26,9 +26,7 @@ CREATE INDEX IF NOT EXISTS idx_assessment_patient_id ON assessment(patient_id);
 -- Enable Row Level Security (RLS)
 ALTER TABLE assessment ENABLE ROW LEVEL SECURITY;
 
--- Create RLS policy to allow authenticated users to access assessments
-CREATE POLICY "Allow authenticated users to access assessments" ON assessment
-    FOR ALL USING (auth.role() = 'authenticated');
+-- No policies here, so access is denied until you run secure_rls_policies.sql
 
 -- Create function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_assessment_updated_at()

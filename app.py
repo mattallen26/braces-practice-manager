@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify, g
 from flask_cors import CORS
 from supabase import create_client, Client
 # Removed old auth import
@@ -15,7 +15,7 @@ import stripe
 from sendgrid.helpers.mail import Mail
 # Auth0 imports
 from auth0_config import init_auth0
-from auth0_auth import Auth0Auth, login_required_auth0, get_current_user
+from auth0_auth import Auth0Auth, login_required_auth0, get_user_role
 
 # Load environment variables
 load_dotenv()
@@ -95,35 +95,21 @@ sendgrid_api_key = os.environ.get("SENDGRID_API_KEY")
 from_email = os.environ.get("FROM_EMAIL")
 
 # Initialize Supabase client lazily
-supabase: Client = None
-
 def get_supabase():
-    global supabase
-    
-    # Check if we have a Supabase JWT token in session
-    supabase_token = session.get('supabase_token')
-    
-    if supabase_token:
-        # Use the Supabase JWT token for authenticated requests
-        if supabase is None:
-            supabase = create_client(supabase_url, supabase_key)
-        
-        # Set the Authorization header with the Supabase JWT
-        supabase.postgrest.session.headers.update({
-            'Authorization': f'Bearer {supabase_token}'
-        })
-        
-        auth0_user = session.get('auth0_user')
-        print(f"DEBUG: Using Supabase JWT for authenticated user: {auth0_user.get('email') if auth0_user else 'unknown'}")
-        
-    else:
-        # Fallback to service role key (for admin operations)
-        if supabase is None:
-            supabase = create_client(supabase_url, supabase_key)
-        
-        print(f"DEBUG: Using service role key (no Supabase JWT found)")
-    
-    return supabase
+    """Return this request's Supabase client.
+
+    One client per request: a shared client would keep the previous user's
+    token and use it for other people's requests.
+    """
+    if 'supabase' not in g:
+        client = create_client(supabase_url, supabase_key)
+        supabase_token = session.get('supabase_token')
+        if supabase_token:
+            client.postgrest.session.headers.update({
+                'Authorization': f'Bearer {supabase_token}'
+            })
+        g.supabase = client
+    return g.supabase
 
 # Helper functions
 def get_current_user():
@@ -139,45 +125,12 @@ def get_current_user():
     # Debug: Print full Auth0 user structure
     print(f"DEBUG: Full Auth0 user data: {auth0_user}")
     
-    # Extract role from Auth0 user metadata or app_metadata
-    # Auth0 roles can be stored in multiple places
-    roles = []
-    
-    # Check auth0_roles from Management API first
-    if 'auth0_roles' in auth0_user and auth0_user['auth0_roles']:
-        roles = auth0_user['auth0_roles']
-    # Check app_metadata.roles
-    elif 'app_metadata' in auth0_user and 'roles' in auth0_user['app_metadata']:
-        roles = auth0_user['app_metadata']['roles']
-    # Check user_metadata.roles  
-    elif 'user_metadata' in auth0_user and 'roles' in auth0_user['user_metadata']:
-        roles = auth0_user['user_metadata']['roles']
-    # Check app_metadata.authorization.roles
-    elif 'app_metadata' in auth0_user and 'authorization' in auth0_user['app_metadata'] and 'roles' in auth0_user['app_metadata']['authorization']:
-        roles = auth0_user['app_metadata']['authorization']['roles']
-    # Check for custom role claim (https://your-domain/roles)
-    elif f'https://{os.environ.get("AUTH0_DOMAIN")}/roles' in auth0_user:
-        roles = auth0_user[f'https://{os.environ.get("AUTH0_DOMAIN")}/roles']
-    # Check for direct roles property
-    elif 'roles' in auth0_user:
-        roles = auth0_user['roles']
-    
-    print(f"DEBUG: Found roles: {roles}")
-    
-    # Set role - default to 'staff' if no roles found
-    if roles:
-        role = roles[0].lower()  # Use first role, convert to lowercase
-        print(f"DEBUG: Set role to: {role}")
-    else:
-        role = 'staff'  # Default role
-        print(f"DEBUG: No roles found, defaulting to: {role}")
-    
     # Return simplified user object
     return {
         'id': auth0_user.get('sub'),
         'email': auth0_user.get('email'),
         'name': auth0_user.get('name'),
-        'role': role,
+        'role': get_user_role(auth0_user),
         'email_verified': auth0_user.get('email_verified', False)
     }
 
@@ -593,8 +546,8 @@ def dashboard():
         current_user = get_current_user()
         return render_template('dashboard.html', total_patients=0, upcoming_appointments=0, todays_appointments=0, todays_appointment_list=[], current_user=current_user)
 
-@login_required_auth0
 @app.route('/calendar')
+@login_required_auth0
 def calendar():
     # Get week offset from query parameters
     week_offset = request.args.get('week_offset', 0, type=int)
@@ -726,7 +679,6 @@ def calendar():
         today = datetime.now().date()
         return render_template("calendar.html", schedule_data=[], all_staff=[], week_days=[], week_start=today, week_end=today, current_week_offset=0)
 
-@login_required_auth0
 @app.route('/patients')
 @login_required_auth0
 def patients():
@@ -739,7 +691,6 @@ def patients():
         current_user = get_current_user()
         return render_template('patients.html', patients=[], current_user=current_user)
 
-@login_required_auth0
 @app.route('/patients/new', methods=['GET', 'POST'])
 @login_required_auth0
 def new_patient():
@@ -792,7 +743,6 @@ def new_patient():
     
     return render_template('patient_form.html')
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>')
 @login_required_auth0
 def patient_detail(patient_id):
@@ -849,8 +799,8 @@ def patient_detail(patient_id):
         flash('Error loading patient details.', 'error')
         return redirect(url_for('patients'))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/notes', methods=['POST'])
+@login_required_auth0
 def add_general_note(patient_id):
     try:
         note_text = request.form.get('note_text')
@@ -893,8 +843,8 @@ def add_general_note(patient_id):
     
     return redirect(url_for('patient_detail', patient_id=patient_id))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/notes/<int:note_id>/edit', methods=['GET', 'POST'])
+@login_required_auth0
 def edit_general_note(patient_id, note_id):
     if request.method == 'POST':
         try:
@@ -944,8 +894,8 @@ def edit_general_note(patient_id, note_id):
 # PATIENT ASSESSMENT ROUTES
 # ======================
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/assessment', methods=['GET', 'POST'])
+@login_required_auth0
 def patient_assessment(patient_id):
     """View and manage patient assessment"""
     try:
@@ -1027,7 +977,6 @@ def patient_assessment(patient_id):
         flash('Error loading assessment.', 'error')
         return redirect(url_for('patient_detail', patient_id=patient_id))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/edit', methods=['GET', 'POST'])
 @login_required_auth0
 def edit_patient(patient_id):
@@ -1105,7 +1054,6 @@ def edit_patient(patient_id):
         flash('Error loading patient information.', 'error')
         return redirect(url_for('patients'))
 
-@login_required_auth0
 @app.route('/appointments')
 @login_required_auth0
 def appointments():
@@ -1184,7 +1132,6 @@ def appointments():
                              total_count=0,
                              current_user=current_user)
 
-@login_required_auth0
 @app.route('/appointments/new', methods=['GET', 'POST'])
 @login_required_auth0
 def new_appointment():
@@ -1258,7 +1205,6 @@ def new_appointment():
         flash('Error loading form data.', 'error')
         return render_template('appointment_form.html', patients=[], staff=[], duration_options=get_duration_options(), appointment_types=get_appointment_types())
 
-@login_required_auth0
 @app.route('/appointments/<int:appointment_id>/edit', methods=['GET', 'POST'])
 @login_required_auth0
 def edit_appointment(appointment_id):
@@ -1864,7 +1810,6 @@ def inject_user():
 # TREATMENT & PAYMENT ROUTES
 # ===========================================
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/treatments/new', methods=['GET', 'POST'])
 @login_required_auth0
 def add_treatment(patient_id):
@@ -1919,7 +1864,6 @@ def add_treatment(patient_id):
         flash('Error loading patient.', 'error')
         return redirect(url_for('patients'))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/payments/new', methods=['GET', 'POST'])
 @login_required_auth0
 def add_payment(patient_id):
@@ -1961,7 +1905,6 @@ def add_payment(patient_id):
         flash('Error loading patient.', 'error')
         return redirect(url_for('patients'))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/treatments/<int:treatment_id>/edit', methods=['GET', 'POST'])
 @login_required_auth0
 def edit_treatment(patient_id, treatment_id):
@@ -2001,7 +1944,6 @@ def edit_treatment(patient_id, treatment_id):
         flash('Error loading treatment.', 'error')
         return redirect(url_for('patient_detail', patient_id=patient_id))
 
-@login_required_auth0
 @app.route('/patients/<int:patient_id>/payments/<int:payment_id>/edit', methods=['GET', 'POST'])
 @login_required_auth0
 def edit_payment(patient_id, payment_id):
@@ -2078,10 +2020,8 @@ def delete_payment():
         return jsonify({'success': False, 'error': str(e)})
 
 # Stripe Setup Intent Routes
-@login_required_auth0
-
-
 @app.route("/create_setup_intent", methods=["POST"])
+@login_required_auth0
 def create_setup_intent():
     try:
         data = request.get_json()

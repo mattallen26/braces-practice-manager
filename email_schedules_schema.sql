@@ -40,27 +40,7 @@ CREATE INDEX IF NOT EXISTS idx_email_schedule_logs_status ON email_schedule_logs
 ALTER TABLE email_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE email_schedule_logs ENABLE ROW LEVEL SECURITY;
 
--- Create RLS policies for email_schedules table
--- Allow all authenticated users to read schedules (for admin interface)
-CREATE POLICY "Allow authenticated users to read email schedules" ON email_schedules
-    FOR SELECT USING (auth.role() = 'authenticated');
-
--- Allow only admins to insert, update, delete schedules
-CREATE POLICY "Allow admins to manage email schedules" ON email_schedules
-    FOR ALL USING (auth.role() = 'authenticated');
-
--- Create RLS policies for email_schedule_logs table
--- Allow all authenticated users to read logs
-CREATE POLICY "Allow authenticated users to read email schedule logs" ON email_schedule_logs
-    FOR SELECT USING (auth.role() = 'authenticated');
-
--- Allow system to insert logs (for scheduled executions)
-CREATE POLICY "Allow system to insert email schedule logs" ON email_schedule_logs
-    FOR INSERT WITH CHECK (true);
-
--- Allow admins to update logs
-CREATE POLICY "Allow admins to update email schedule logs" ON email_schedule_logs
-    FOR UPDATE USING (auth.role() = 'authenticated');
+-- No policies here, so access is denied until you run secure_rls_policies.sql
 
 -- Create function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()

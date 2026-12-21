@@ -127,7 +127,7 @@ class Auth0JWTHandler:
         except Exception as e:
             raise ValueError(f"Token verification failed: {e}")
     
-    def generate_supabase_jwt(self, auth0_payload: Dict) -> str:
+    def generate_supabase_jwt(self, auth0_payload: Dict, user_role: str) -> str:
         """Generate Supabase JWT token from Auth0 payload"""
         try:
             # Extract user info from Auth0 payload
@@ -144,7 +144,8 @@ class Auth0JWTHandler:
                 'iat': now_timestamp,
                 'sub': user_id,
                 'email': email,
-                'role': 'authenticated'
+                'role': 'authenticated',  # Postgres role
+                'user_role': user_role  # App role, checked by the RLS policies
             }
             
             # Generate JWT using Supabase JWT secret
@@ -162,7 +163,7 @@ class Auth0JWTHandler:
         except Exception as e:
             raise ValueError(f"Failed to generate Supabase JWT: {e}")
     
-    def process_auth0_token(self, auth0_token: str, user_info: Dict = None) -> Tuple[Dict, str]:
+    def process_auth0_token(self, auth0_token: str, user_info: Dict, user_role: str) -> Tuple[Dict, str]:
         """Process Auth0 token: verify it and generate Supabase JWT"""
         try:
             print(f"DEBUG: Starting token processing...")
@@ -182,7 +183,7 @@ class Auth0JWTHandler:
             
             # Generate Supabase JWT
             print(f"DEBUG: Generating Supabase JWT...")
-            supabase_token = self.generate_supabase_jwt(auth0_payload)
+            supabase_token = self.generate_supabase_jwt(auth0_payload, user_role)
             print(f"DEBUG: Supabase JWT generated successfully")
             
             return auth0_payload, supabase_token
