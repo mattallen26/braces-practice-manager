@@ -1,204 +1,164 @@
-# Braces on College - Orthodontic Management System
+# Braces Practice Manager
 
-A modern Flask application for orthodontic practice management, inspired by Alo Yoga's clean design aesthetic.
+A full-stack practice management system built for an orthodontic office (originally for **Braces on College**). Staff use it to manage patients, appointments, treatment plans, payments, clinical images and automated patient email from one web app.
+
+![Python](https://img.shields.io/badge/python-3.11-blue) ![Flask](https://img.shields.io/badge/Flask-2.3-black) ![Supabase](https://img.shields.io/badge/DB-Supabase%20Postgres-3ECF8E) ![Auth0](https://img.shields.io/badge/auth-Auth0-EB5424) ![Stripe](https://img.shields.io/badge/payments-Stripe-635BFF)
 
 ## Features
 
-- **Staff Authentication**: Secure login system with role-based access
-- **Patient Management**: Add, view, and manage patient records
-- **Appointment Scheduling**: Schedule and track appointments
-- **Staff Management**: Admin can manage staff accounts (admin only)
-- **Modern UI**: Clean, responsive design inspired by Alo Yoga
+**Patients**
+- Patient records with contact details, insurance and emergency contacts
+- Patient onboarding form
+- Clinical assessments for each patient
+- Dated, editable general notes
+- Image gallery for clinical photos stored in Supabase Storage, with upload, captions, download and delete
+- Live patient search
 
-## Setup Instructions
+**Scheduling**
+- Appointment booking and editing, with configurable appointment types
+- Calendar view
+- Dashboard with upcoming appointments and practice activity
+- One-click appointment reminder emails sent through SendGrid
 
-### 1. Supabase Setup
+**Treatment and billing**
+- Treatment plans with costs, linked to each patient
+- Payment tracking for each treatment
+- Saved card on file via Stripe SetupIntents, with payment status shown on the patient page
 
-First, create a new project in [Supabase](https://supabase.com):
+**Automation**
+- Recurring email schedules that admins create, edit, pause, test and delete in the UI
+- A secret-protected cron endpoint (`/cron/run-schedules`) that runs due schedules. It's built for Google Cloud Scheduler or any external cron, so nothing needs to run in the background between requests
+- A log of every scheduled send
 
-1. Go to https://supabase.com and create a new project
-2. Once created, go to the SQL Editor in your Supabase dashboard
-3. Copy and paste the contents of `supabase_tables.sql` into the SQL Editor
-4. Run the SQL to create all tables and sample data
-5. Go to Settings > API to get your project URL and anon key
+**Admin and security**
+- Single sign-on through Auth0, with roles (`admin`, `staff`) read from Auth0 metadata or custom claims
+- Admin-only pages for settings and email schedules
+- After login, Auth0 identities are exchanged for Supabase JWTs, so frontend database access goes through Supabase Row Level Security
+- Postgres triggers keep audit logs of changes to patients, appointments and notes
+- Customizable practice settings, such as the app name and dropdown lists, stored in the database
 
-### 2. Environment Variables
+## Tech stack
 
-1. Copy `env.example` to `.env`:
-   ```bash
-   cp env.example .env
-   ```
+| Layer | Tech |
+|---|---|
+| Backend | Python 3.11, Flask, Gunicorn |
+| Database and storage | Supabase (PostgreSQL, Storage, Row Level Security) |
+| Auth | Auth0 (OIDC) and Supabase JWTs |
+| Payments | Stripe (SetupIntents, Stripe.js) |
+| Email | SendGrid |
+| Frontend | Jinja2 templates, vanilla JS, custom CSS |
+| Deployment | Docker on Google Cloud Run (with Cloud Scheduler), or Render |
 
-2. Update `.env` with your Supabase credentials:
-   ```
-   SUPABASE_URL=https://your-project-ref.supabase.co
-   SUPABASE_KEY=your-anon-key-here
-   SECRET_KEY=your-secret-key-here
-   PORT=5000
-   ```
-
-### 3. Local Development
-
-1. Create and activate virtual environment:
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Generate password hashes for default users:
-   ```bash
-   python3 generate_password.py
-   ```
-   Copy the generated hashes and update them in `supabase_tables.sql`
-
-4. Run the application:
-   ```bash
-   python3 app.py
-   ```
-
-5. Visit http://localhost:5000
-
-### 4. Default Login Credentials
-
-After running the SQL setup, you can login with:
-
-- **Admin**: admin@bracesoncollege.com / admin123
-- **Doctor**: dr.smith@bracesoncollege.com / doctor123  
-- **Staff**: jane@bracesoncollege.com / staff123
-
-> **Note**: Change these passwords in production!
-
-## Deployment to Render
-
-1. Connect your GitHub repository to Render
-2. Create a new Web Service
-3. Use the following settings:
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `gunicorn --bind 0.0.0.0:$PORT app:app`
-4. Add environment variables in Render dashboard:
-   - `SUPABASE_URL`
-   - `SUPABASE_KEY`
-   - `SECRET_KEY`
-
-## File Structure
+## Architecture
 
 ```
-bracesoncollege/
-├── app.py                 # Main Flask application
-├── requirements.txt       # Python dependencies
-├── supabase_tables.sql    # Database schema and sample data
-├── generate_password.py   # Helper to generate password hashes
-├── static/
-│   └── css/
-│       └── main.css      # Alo Yoga inspired styles
-├── templates/
-│   ├── base.html         # Base template
-│   ├── login.html        # Login page
-│   ├── dashboard.html    # Main dashboard
-│   ├── patients.html     # Patient list
-│   ├── patient_form.html # Add patient form
-│   ├── appointments.html # Appointments list
-│   ├── appointment_form.html # Schedule appointment form
-│   ├── staff.html        # Staff management (admin only)
-│   └── staff_form.html   # Add staff form (admin only)
-├── render.yaml           # Render deployment config
-├── Procfile             # Process file for deployment
-└── runtime.txt          # Python version specification
+Browser ──► Flask (app.py) ──► Supabase Postgres / Storage
+   │            │
+   │            ├──► Auth0      (login, roles)
+   │            ├──► Stripe     (SetupIntents, payment methods)
+   │            └──► SendGrid   (reminders, scheduled email)
+   │
+   └──► Stripe.js (card entry; card data never touches the server)
+
+Cloud Scheduler ──POST /cron/run-schedules (X-Cron-Secret)──► email_scheduler.py
 ```
 
-## Technology Stack
+## Getting started
 
-- **Backend**: Flask, Supabase (PostgreSQL)
-- **Frontend**: HTML, CSS (Alo Yoga inspired), JavaScript
-- **Authentication**: Flask sessions with password hashing
-- **Deployment**: Render.com
+### Prerequisites
 
-## Security Features
+- Python 3.11+
+- Free or trial accounts with [Supabase](https://supabase.com), [Auth0](https://auth0.com), [Stripe](https://stripe.com) (test mode is fine) and [SendGrid](https://sendgrid.com)
 
-- Password hashing using Werkzeug
-- Session-based authentication
-- Role-based access control (admin vs staff)
-- Environment variable configuration
-- Input validation and error handling 
+### 1. Install
 
-## Environment Variables
+```bash
+git clone https://github.com/mattallen26/braces-practice-manager.git
+cd braces-practice-manager
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-This application uses the following environment variables. Copy  to  and fill in your actual values:
+### 2. Configure environment variables
 
-### Required Environment Variables
+```bash
+cp env.example .env
+```
 
-- **SUPABASE_URL**: Your Supabase project URL
-- **SUPABASE_KEY**: Your Supabase anon key
-- **STRIPE_SECRET_KEY**: Your Stripe secret key (starts with sk_test_ or sk_live_)
-- **SENDGRID_API_KEY**: Your SendGrid API key (starts with SG.)
-- **FROM_EMAIL**: Email address to send emails from
-- **AUTH0_DOMAIN**: Your Auth0 domain (e.g., your-domain.auth0.com)
-- **AUTH0_CLIENT_ID**: Your Auth0 application client ID
-- **AUTH0_CLIENT_SECRET**: Your Auth0 application client secret
-- **AUTH0_CALLBACK_URL**: Auth0 callback URL (usually http://localhost:5001/auth0/callback)
-- **AUTH0_AUDIENCE**: Auth0 API audience URL
+Fill in `.env`. It's gitignored, so keys stay off GitHub.
 
-### Optional Environment Variables
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Flask session signing key |
+| `SUPABASE_URL`, `SUPABASE_KEY` | Supabase project URL and anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side access to storage and the scheduler (keep secret) |
+| `SUPABASE_JWT_SECRET` | Signs Supabase JWTs issued after Auth0 login |
+| `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` | Auth0 application credentials |
+| `AUTH0_CALLBACK_URL`, `AUTH0_AUDIENCE` | Auth0 redirect URL and API audience |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` | Stripe API keys |
+| `SENDGRID_API_KEY`, `FROM_EMAIL` | SendGrid key and verified sender address |
+| `CRON_SECRET` | Shared secret the cron endpoint checks |
 
-- **SECRET_KEY**: Flask secret key (defaults to dev key if not set)
-- **PORT**: Port to run the application on (defaults to 5001)
+### 3. Set up the database
 
-### Setup Instructions
+Run these SQL files in the Supabase SQL editor:
 
-1. Copy the example environment file:
-   ```bash
-   cp env.example .env
-   ```
+| File | Creates |
+|---|---|
+| `supabase_settings_table.sql` | Practice settings |
+| `create_assessment_table.sql`, `add_assessment_fields.sql`, `add_additional_assessment_fields.sql` | Patient assessments |
+| `email_schedules_schema.sql`, `email_schedules_functions.sql` | Email scheduling and logs |
+| `email_schedules_samples.sql` | Optional sample schedules |
+| `simple_patients_logging.sql`, `simple_appointments_logging.sql`, `simple_general_notes_logging.sql` | Audit-log triggers |
+| `performance_indexes.sql` | Indexes |
 
-2. Edit  with your actual API keys and configuration values
+The app also expects these core tables: `patients`, `appointments`, `treatments`, `payments` and `general_notes`. In Supabase Storage, create a bucket named `patient-images`.
 
-3. Install dependencies and run the application:
-   ```bash
-   source venv/bin/activate
-   pip install -r requirements.txt
-   python app.py
-   ```
+See [`AUTH0_SUPABASE_JWT_SETUP.md`](AUTH0_SUPABASE_JWT_SETUP.md) for configuring Auth0 roles and the Supabase JWT exchange, and [`SETTINGS_SETUP.md`](SETTINGS_SETUP.md) for practice settings.
 
+### 4. Run
 
-## Environment Variables
+```bash
+python app.py
+```
 
-This application uses the following environment variables. Copy `env.example` to `.env` and fill in your actual values:
+Then open <http://localhost:5001>. You'll be redirected to Auth0 to sign in. Users without a role default to `staff`. To make someone an admin, assign them the `admin` role in Auth0.
 
-### Required Environment Variables
+## Deployment
 
-- **SUPABASE_URL**: Your Supabase project URL
-- **SUPABASE_KEY**: Your Supabase anon key
-- **STRIPE_SECRET_KEY**: Your Stripe secret key (starts with sk_test_ or sk_live_)
-- **SENDGRID_API_KEY**: Your SendGrid API key (starts with SG.)
-- **FROM_EMAIL**: Email address to send emails from
-- **AUTH0_DOMAIN**: Your Auth0 domain (e.g., your-domain.auth0.com)
-- **AUTH0_CLIENT_ID**: Your Auth0 application client ID
-- **AUTH0_CLIENT_SECRET**: Your Auth0 application client secret
-- **AUTH0_CALLBACK_URL**: Auth0 callback URL (usually http://localhost:5001/auth0/callback)
-- **AUTH0_AUDIENCE**: Auth0 API audience URL
+**Google Cloud Run** (recommended)
 
-### Optional Environment Variables
+```bash
+gcloud run deploy braces-practice-manager --source . --region us-central1
+```
 
-- **SECRET_KEY**: Flask secret key (defaults to dev key if not set)
-- **PORT**: Port to run the application on (defaults to 5001)
+Set the environment variables on the service. Then create a Cloud Scheduler job that sends a `POST` request to `/cron/run-schedules` with the header `X-Cron-Secret: <your CRON_SECRET>`.
 
-### Setup Instructions
+**Render**
 
-1. Copy the example environment file:
-   ```bash
-   cp env.example .env
-   ```
+`render.yaml` and `Procfile` are included. Connect the repo, then add the environment variables in the Render dashboard.
 
-2. Edit `.env` with your actual API keys and configuration values
+For production, add your deployed URL to the Auth0 application's allowed callback and logout URLs, and update `AUTH0_CALLBACK_URL`.
 
-3. Install dependencies and run the application:
-   ```bash
-   source venv/bin/activate
-   pip install -r requirements.txt
-   python app.py
-   ```
+## Project structure
+
+```
+app.py                  Flask app: routes, Supabase access, Stripe, SendGrid
+auth0_auth.py           Auth0 login flow and decorators
+auth0_jwt_handler.py    Exchanges Auth0 identities for Supabase JWTs
+auth0_config.py         Auth0 settings loaded from the environment
+email_scheduler.py      Runs due email schedules (called by cron)
+templates/              Jinja2 pages: dashboard, patients, calendar, payments, settings…
+static/                 CSS and Supabase client JS
+*.sql                   Supabase schema, functions, triggers and indexes
+Dockerfile              Container for Cloud Run
+render.yaml, Procfile   Render deployment
+```
+
+## Security notes
+
+- All credentials come from environment variables. None are committed.
+- Card details are collected by Stripe.js and never reach this server.
+- The cron endpoint rejects requests that don't include the shared secret.
+- Patient data is sensitive health information. A real deployment needs Row Level Security on every table and HIPAA-appropriate hosting and agreements.
