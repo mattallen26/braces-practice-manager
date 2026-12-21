@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin-bottom: 2rem; font-family: var(--font-secondary);">Welcome back, {{ current_user.name or current_user.given_name or current_user.email.split("@")[0].title() }}!</h1>
+    
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_patients }}</div>
+            <div class="stat-label">Active Patients</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ upcoming_appointments }}</div>
+            <div class="stat-label">Upcoming Appointments</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ todays_appointments }}</div>
+            <div class="stat-label">Today's Appointments</div>
+        </div>
+    </div>
+    
+    <!-- Today's Appointments -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h2 class="card-title">Today's Appointments</h2>
+        </div>
+        
+        {% if todays_appointment_list %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Patient</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Staff</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in todays_appointment_list %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ appointment.appointment_date|time }}</td>
+                        <td>{{ appointment.patients.first_name }} {{ appointment.patients.last_name }}</td>
+                        <td>{{ appointment.appointment_type }}</td>
+                        <td>
+                            <span class="status-badge status-{{ appointment.status }}">
+                                {{ appointment.status }}
+                            </span>
+                        </td>
+                        <td>{{ appointment.staff_name if appointment.staff_name else "-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="text-align: center; color: var(--text-light); padding: 2rem;">
+                No appointments scheduled for today.
+            </p>
+        {% endif %}
+    </div>
+    
+    <!-- Quick Actions -->
+    <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus"></i> Add Patient
+        </a>
+        <a href="{{ url_for('new_appointment') }}" class="btn btn-secondary">
+            <i class="fas fa-calendar-plus"></i> Schedule Appointment
+        </a>
+    </div>
+</div>
+
+<style>
+.status-badge {
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-active {
+    background: #28a745;
+}
+
+.status-completed {
+    background: #17a2b8;
+}
+
+.status-cancelled {
+    background: #6c757d;
+}
+
+.status-scheduled {
+    background: #007bff;
+}
+
+.status-waiting_room {
+    background: #ffc107;
+    color: #000;
+}
+
+.status-in_chair {
+    background: #fd7e14;
+}
+
+.status-completed {
+    background: #28a745;
+}
+
+.status-no_show {
+    background: #dc3545;
+}
+
+/* Weekly Schedule Styles */
+.schedule-container {
+    overflow-x: auto;
+    background: white;
+    border-radius: 8px;
+}
+
+.schedule-grid {
+    display: grid;
+    grid-template-columns: 80px repeat(7, 1fr);
+    min-width: 800px;
+    gap: 1px;
+    background: var(--border-color);
+}
+
+.time-column, .day-column {
+    background: white;
+}
+
+.time-header, .day-header {
+    background: var(--primary-color);
+    color: white;
+    padding: 12px 8px;
+    text-align: center;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.day-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.day-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.day-date {
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+
+.time-slot {
+    padding: 4px;
+    min-height: 30px;
+    border-bottom: 1px solid var(--border-light);
+    position: relative;
+    background: white;
+}
+
+.time-slot.time-label {
+    background: #f8f9fa;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+}
+
+.time-slot.hourly-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.time-slot.quarter-label {
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.time-slot.clickable-slot {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.time-slot.clickable-slot:hover:not(:has(.appointment-block)) {
+    background-color: #f0f8ff;
+}
+
+.appointment-block {
+    padding: 4px 6px;
+    border-radius: 4px;
+    margin: 2px 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    position: relative;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+.appointment-block:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    border-color: rgba(255,255,255,0.6);
+}
+
+.appointment-time {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.appointment-title {
+    font-weight: 500;
+    margin-bottom: 1px;
+}
+
+.appointment-type {
+    font-size: 0.7rem;
+    opacity: 0.9;
+    margin-bottom: 1px;
+}
+
+.appointment-staff {
+    font-size: 0.7rem;
+    opacity: 0.8;
+}
+</style>
+
+<script>
+/**
+ * Dashboard Calendar Interaction Handler
+ * Production-ready script for appointment calendar functionality
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Initialize appointment block click handlers
+    initAppointmentBlocks();
+    
+    // Initialize empty time slot click handlers
+    initTimeSlots();
+    
+    // Initialize calendar date picker
+    initCalendarPicker();
+    
+    /**
+     * Setup click handlers for existing appointment blocks
+     */
+    function initAppointmentBlocks() {
+        const appointmentBlocks = document.querySelectorAll('.appointment-block');
+        
+        appointmentBlocks.forEach(function(block) {
+            block.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const appointmentId = this.getAttribute('data-appointment-id');
+                if (appointmentId) {
+                    window.location.href = `/appointments/${appointmentId}/edit`;
+                }
+            });
+        });
+    }
+    
+    /**
+     * Setup click handlers and hover effects for empty time slots
+     */
+    function initTimeSlots() {
+        const timeSlots = document.querySelectorAll('.clickable-slot');
+        
+        timeSlots.forEach(function(slot) {
+            // Add click handler for creating new appointments
+            slot.addEventListener('click', function(e) {
+                // Don't create appointment if slot already has one
+                if (this.querySelector('.appointment-block')) {
+                    return;
+                }
+                
+                const datetime = this.getAttribute('data-datetime');
+                
+                if (datetime) {
+                    window.location.href = `/appointments/new?prefill_datetime=${datetime}`;
+                }
+            });
+        });
+    }
+    
+    /**
+     * Setup calendar date picker for jumping to specific weeks
+     */
+    function initCalendarPicker() {
+        const calendarPicker = document.getElementById('calendar-picker');
+        
+        if (!calendarPicker) {
+            return;
+        }
+        
+        calendarPicker.addEventListener('click', function() {
+            // Create hidden date input
+            const input = document.createElement('input');
+            input.type = 'date';
+            input.style.position = 'absolute';
+            input.style.opacity = '0';
+            input.style.pointerEvents = 'none';
+            
+            // Handle date selection
+            input.addEventListener('change', function() {
+                const selectedDate = new Date(this.value);
+                const today = new Date();
+                
+                // Calculate current week start (Monday)
+                const currentWeekStart = new Date(today);
+                currentWeekStart.setDate(today.getDate() - today.getDay() + 1);
+                
+                // Calculate selected week start (Monday)
+                const selectedWeekStart = new Date(selectedDate);
+                selectedWeekStart.setDate(selectedDate.getDate() - selectedDate.getDay() + 1);
+                
+                // Calculate week difference
+                const weeksDiff = Math.round((selectedWeekStart - currentWeekStart) / (7 * 24 * 60 * 60 * 1000));
+                
+                // Navigate to selected week
+                window.location.href = `/dashboard?week_offset=${weeksDiff}`;
+                
+                // Cleanup
+                document.body.removeChild(input);
+            });
+            
+            // Trigger date picker
+            document.body.appendChild(input);
+            input.click();
+        });
+    }
+});
+</script>
+
+<script>
+/**
+ * Dashboard Calendar Interaction Handler
+ * Production-ready script for appointment calendar functionality
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Initialize appointment block click handlers
+    initAppointmentBlocks();
+    
+    // Initialize empty time slot click handlers
+    initTimeSlots();
+    
+    // Initialize calendar date picker
+    initCalendarPicker();
+    
+    /**
+     * Setup click handlers for existing appointment blocks
+     */
+    function initAppointmentBlocks() {
+        const appointmentBlocks = document.querySelectorAll('.appointment-block');
+        
+        appointmentBlocks.forEach(function(block) {
+            block.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const appointmentId = this.getAttribute('data-appointment-id');
+                if (appointmentId) {
+                    window.location.href = `/appointments/${appointmentId}/edit`;
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %} 

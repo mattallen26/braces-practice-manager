@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - Braces on College{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1 style="font-family: var(--font-secondary);">Patients</h1>
+        <a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus"></i> Add Patient
+        </a>
+    </div>
+    
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="filter-header">
+            <h3><i class="fas fa-filter"></i> Filter Patients</h3>
+            <button class="btn btn-secondary btn-sm" id="clearFilters">
+                <i class="fas fa-times"></i> Clear All
+            </button>
+        </div>
+        
+        <div class="filter-grid">
+            <!-- Search by Name -->
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-search"></i> Search by Name
+                </label>
+                <input type="text" id="nameFilter" class="filter-input" placeholder="Enter patient name...">
+            </div>
+            
+            <!-- Filter by Status -->
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-user-check"></i> Status
+                </label>
+                <select id="statusFilter" class="filter-select">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="pending">Pending</option>
+                </select>
+            </div>
+            
+        </div>
+        
+        <!-- Filter Results Summary -->
+        <div class="filter-summary">
+            <span id="filterResults">Showing all patients</span>
+        </div>
+    </div>
+    
+    <div class="card">
+        {% if patients %}
+            <div class="table-container">
+                <table class="table" id="patientsTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Payment Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for patient in patients %}
+                        <tr class="patient-row" 
+                            data-name="{{ (patient.first_name + ' ' + patient.last_name) | lower }}"
+                            data-status="{{ patient.status }}"
+                            data-payment-status="checking">
+                            <td>{{ patient.first_name }} {{ patient.last_name }}</td>
+                            <td>{{ patient.email or '-' }}</td>
+                            <td>{{ patient.phone or '-' }}</td>
+                            <td>
+                                <span class="status-badge status-{{ patient.status }}">
+                                    {{ patient.status.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <span id="payment-status-{{ patient.id }}" class="payment-status" style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;">
+                                    <i class="fas fa-spinner fa-spin"></i> Checking...
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="text-align: center; color: var(--text-light); padding: 2rem;">
+                No patients found. <a href="{{ url_for('new_patient') }}">Add your first patient</a>.
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Filter Section Styles */
+.filter-section {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+    border: 1px solid var(--border-color);
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.filter-header h3 {
+    font-family: var(--font-secondary);
+    color: var(--primary-color);
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-label {
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: var(--spacing-xs);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.filter-label i {
+    color: var(--primary-color);
+    width: 16px;
+}
+
+.filter-input, .filter-select {
+    padding: var(--spacing-sm);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-family: var(--font-primary);
+    transition: var(--transition);
+    background: white;
+}
+
+.filter-input:focus, .filter-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+
+.filter-summary {
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid var(--border-color);
+    color: var(--text-light);
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+/* Table Container */
+.table-container {
+    overflow-x: auto;
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-active {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.status-inactive {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+/* Hidden rows */
+.patient-row.hidden {
+    display: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-header {
+        flex-direction: column;
+        gap: var(--spacing-sm);
+        align-items: flex-start;
+    }
+}
+</style>
+
+<script>
+// Pass patients data from server to JavaScript
+// @ts-ignore - Jinja2 template syntax causes false positive
+window.patientsData = {{ patients | tojson | safe }};
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get all filter elements
+    const nameFilter = document.getElementById('nameFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const clearFiltersBtn = document.getElementById('clearFilters');
+    const filterResults = document.getElementById('filterResults');
+    const patientRows = document.querySelectorAll('.patient-row');
+    
+    // Check payment status for each patient
+    if (window.patientsData && window.patientsData.length > 0) {
+        window.patientsData.forEach(patient => {
+            if (patient.email) {
+                checkPaymentStatus(patient.id);
+            } else {
+                updatePaymentStatus(patient.id, false, 'No email address');
+            }
+        });
+    }
+    
+    // Filter functions
+    function applyFilters() {
+        const nameValue = nameFilter.value.toLowerCase();
+        const statusValue = statusFilter.value;
+        
+        let visibleCount = 0;
+        
+        patientRows.forEach(row => {
+            const name = row.dataset.name;
+            const status = row.dataset.status;
+            
+            let show = true;
+            
+            // Name filter
+            if (nameValue && !name.includes(nameValue)) {
+                show = false;
+            }
+            
+            // Status filter
+            if (statusValue && status !== statusValue) {
+                show = false;
+            }
+            
+            if (show) {
+                row.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+        
+        // Update results summary
+        const totalCount = patientRows.length;
+        if (visibleCount === totalCount) {
+            filterResults.textContent = `Showing all ${totalCount} patients`;
+        } else {
+            filterResults.textContent = `Showing ${visibleCount} of ${totalCount} patients`;
+        }
+    }
+    
+    // Clear all filters
+    function clearAllFilters() {
+        nameFilter.value = '';
+        statusFilter.value = '';
+        applyFilters();
+    }
+    
+    // Event listeners
+    nameFilter.addEventListener('input', applyFilters);
+    statusFilter.addEventListener('change', applyFilters);
+    clearFiltersBtn.addEventListener('click', clearAllFilters);
+    
+    // Payment status functions
+    async function checkPaymentStatus(patientId) {
+        try {
+            const response = await fetch(`/api/patient/${patientId}/payment-status`);
+            const result = await response.json();
+            
+            if (result.success) {
+                updatePaymentStatus(patientId, result.has_payment_method, result.reason);
+            } else {
+                updatePaymentStatus(patientId, false, 'Error checking status');
+            }
+        } catch (error) {
+            updatePaymentStatus(patientId, false, 'Error checking status');
+        }
+    }
+    
+    function updatePaymentStatus(patientId, hasPayment, reason) {
+        const statusElement = document.getElementById(`payment-status-${patientId}`);
+        const row = document.querySelector(`tr[data-payment-status="checking"]`);
+        
+        if (hasPayment) {
+            statusElement.innerHTML = '<i class="fas fa-credit-card"></i> Set Up';
+            statusElement.style.backgroundColor = '#d4edda';
+            statusElement.style.color = '#155724';
+            statusElement.style.border = '1px solid #c3e6cb';
+            row.dataset.paymentStatus = 'setup';
+        } else {
+            if (reason === 'No email address') {
+                statusElement.innerHTML = '<i class="fas fa-envelope"></i> No Email';
+                statusElement.style.backgroundColor = '#e2e3e5';
+                statusElement.style.color = '#383d41';
+                statusElement.style.border = '1px solid #d6d8db';
+                row.dataset.paymentStatus = 'no-email';
+            } else {
+                statusElement.innerHTML = '<i class="fas fa-exclamation-circle"></i> Not Set Up';
+                statusElement.style.backgroundColor = '#f8d7da';
+                statusElement.style.color = '#721c24';
+                statusElement.style.border = '1px solid #f5c6cb';
+                row.dataset.paymentStatus = 'not-setup';
+            }
+        }
+        
+        // Add tooltip with reason
+        statusElement.title = reason;
+        
+        // Reapply filters after payment status is updated
+        applyFilters();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments - Braces on College{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1 style="font-family: var(--font-secondary);">Appointments</h1>
+        <a href="{{ url_for('new_appointment') }}" class="btn btn-primary">
+            <i class="fas fa-calendar-plus"></i> Schedule Appointment
+        </a>
+    </div>
+    
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="filter-header">
+            <h3><i class="fas fa-search"></i> Search Appointments</h3>
+            <button class="btn btn-secondary btn-sm" id="clearSearch">
+                <i class="fas fa-times"></i> Clear
+            </button>
+        </div>
+        
+        <div class="filter-grid">
+            <!-- Search by Patient Name -->
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-user"></i> Search by Patient Name
+                </label>
+                <input type="text" id="patientNameFilter" class="filter-input" placeholder="Enter patient name...">
+            </div>
+            
+            <!-- Date Range Filter -->
+            <div class="filter-group">
+                <label class="filter-label">
+                    <i class="fas fa-calendar"></i> Filter by Date Range
+                </label>
+                <div class="date-range-inputs">
+                    <input type="date" id="startDateFilter" class="filter-input" placeholder="Start Date" value="{{ start_date or '' }}">
+                    <span class="date-separator">to</span>
+                    <input type="date" id="endDateFilter" class="filter-input" placeholder="End Date" value="{{ end_date or '' }}">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Filter Results Summary -->
+        <div class="filter-summary">
+            <span id="filterResults">
+                {% if start_date or end_date %}
+                    Showing {{ total_count }} appointment{% if total_count != 1 %}s{% endif %}
+                    {% if start_date and end_date %}
+                        from {{ start_date }} to {{ end_date }}
+                    {% elif start_date %}
+                        from {{ start_date }} onwards
+                    {% elif end_date %}
+                        up to {{ end_date }}
+                    {% endif %}
+                {% else %}
+                    Showing all {{ total_count }} appointment{% if total_count != 1 %}s{% endif %}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    
+    <div class="card">
+        {% if appointments %}
+            <table class="table" id="appointmentsTable">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Date & Time</th>
+                        <th>Type</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Staff</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr class="appointment-row" data-patient-name="{{ (appointment.patients.first_name + ' ' + appointment.patients.last_name) | lower }}">
+                        <td>{{ appointment.patients.first_name }} {{ appointment.patients.last_name }}</td>
+                        <td>{{ appointment.appointment_date|datetime }}</td>
+                        <td>{{ appointment.appointment_type }}</td>
+                        <td>{{ appointment.duration_minutes }} min</td>
+                        <td>{{ appointment.status }}</td>
+                        <td>{{ appointment.staff_name if appointment.staff_name else "-" }}</td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <a href="{{ url_for('edit_appointment', appointment_id=appointment.id) }}" 
+                                   class="btn btn-secondary" 
+                                   style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                   title="Edit Appointment">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                
+                                {% if appointment.status == 'scheduled' and appointment.patients.email %}
+                                <button class="btn btn-primary send-reminder-btn" 
+                                        data-appointment-id="{{ appointment.id }}"
+                                        data-patient-email="{{ appointment.patients.email }}"
+                                        data-patient-name="{{ appointment.patients.first_name }}"
+                                        style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
+                                    <i class="fas fa-envelope"></i> Send Reminder
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="text-align: center; color: var(--text-light); padding: 2rem;">
+                No appointments found. <a href="{{ url_for('new_appointment') }}">Schedule your first appointment</a>.
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Filter Section Styles */
+.filter-section {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+    border: 1px solid var(--border-color);
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.filter-header h3 {
+    font-family: var(--font-secondary);
+    color: var(--primary-color);
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-label {
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: var(--spacing-xs);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.filter-label i {
+    color: var(--primary-color);
+    width: 16px;
+}
+
+.filter-input {
+    padding: var(--spacing-sm);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-family: var(--font-primary);
+    transition: var(--transition);
+    background: white;
+}
+
+.filter-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Date Range Inputs */
+.date-range-inputs {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.date-range-inputs .filter-input {
+    flex: 1;
+}
+
+.date-separator {
+    color: var(--text-light);
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.filter-summary {
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid var(--border-color);
+    color: var(--text-light);
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+/* Hidden rows */
+.appointment-row.hidden {
+    display: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-header {
+        flex-direction: column;
+        gap: var(--spacing-sm);
+        align-items: flex-start;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Email reminder functionality
+    document.querySelectorAll('.send-reminder-btn').forEach(button => {
+        button.addEventListener('click', async function() {
+            const appointmentId = this.dataset.appointmentId;
+            const patientEmail = this.dataset.patientEmail;
+            const patientName = this.dataset.patientName;
+            
+            if (!confirm(`Send appointment reminder to ${patientEmail}?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/send-reminder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        appointment_id: appointmentId,
+                        patient_email: patientEmail,
+                        patient_name: patientName
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('Email reminder sent successfully!');
+                } else {
+                    alert('Failed to send email reminder: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error sending email reminder: ' + error.message);
+            }
+        });
+    });
+    
+    // Filter functionality
+    const patientNameFilter = document.getElementById('patientNameFilter');
+    const startDateFilter = document.getElementById('startDateFilter');
+    const endDateFilter = document.getElementById('endDateFilter');
+    const clearSearchBtn = document.getElementById('clearSearch');
+    const filterResults = document.getElementById('filterResults');
+    const appointmentRows = document.querySelectorAll('.appointment-row');
+    
+    function applyClientSideFilter() {
+        const searchValue = patientNameFilter.value.toLowerCase();
+        let visibleCount = 0;
+        
+        appointmentRows.forEach(row => {
+            const patientName = row.dataset.patientName;
+            
+            if (!searchValue || patientName.includes(searchValue)) {
+                row.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+        
+        // Update results summary
+        const totalCount = appointmentRows.length;
+        if (visibleCount === totalCount) {
+            filterResults.textContent = `Showing all ${totalCount} appointments`;
+        } else {
+            filterResults.textContent = `Showing ${visibleCount} of ${totalCount} appointments`;
+        }
+    }
+    
+    function applyDateFilter() {
+        const startDate = startDateFilter.value;
+        const endDate = endDateFilter.value;
+        
+        if (startDate || endDate) {
+            // Build URL with date parameters
+            const url = new URL(window.location);
+            if (startDate) {
+                url.searchParams.set('start_date', startDate);
+            } else {
+                url.searchParams.delete('start_date');
+            }
+            
+            if (endDate) {
+                url.searchParams.set('end_date', endDate);
+            } else {
+                url.searchParams.delete('end_date');
+            }
+            
+            // Reset page to 1 when filtering
+            url.searchParams.set('page', '1');
+            
+            // Navigate to filtered URL
+            window.location.href = url.toString();
+        }
+    }
+    
+    function clearSearch() {
+        patientNameFilter.value = '';
+        startDateFilter.value = '';
+        endDateFilter.value = '';
+        
+        // Clear URL parameters and reload
+        const url = new URL(window.location);
+        url.searchParams.delete('start_date');
+        url.searchParams.delete('end_date');
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    }
+    
+    // Event listeners
+    patientNameFilter.addEventListener('input', applyClientSideFilter);
+    startDateFilter.addEventListener('change', applyDateFilter);
+    endDateFilter.addEventListener('change', applyDateFilter);
+    clearSearchBtn.addEventListener('click', clearSearch);
+});
+</script>
+{% endblock %}

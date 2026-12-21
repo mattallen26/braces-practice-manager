@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Edit General Note - {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-1">Edit General Note</h1>
+                    <p class="text-muted mb-0">Patient: {{ patient.first_name }} {{ patient.last_name }}</p>
+                </div>
+                <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Patient
+                </a>
+            </div>
+
+            <!-- Edit Note Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title mb-0">Edit Note</h2>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('edit_general_note', patient_id=patient.id, note_id=note.id) }}">
+                        <div class="form-group">
+                            <label for="note_text">Note Content</label>
+                            <textarea 
+                                id="note_text" 
+                                name="note_text" 
+                                rows="6" 
+                                class="form-control" 
+                                placeholder="Enter your note here..." 
+                                required
+                                style="resize: vertical; min-height: 120px;"
+                            >{{ note.note_text }}</textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Created: {{ note.created_date|date if note.created_date else 'Unknown' }}
+                            </small>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Note
+                            </button>
+                            <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

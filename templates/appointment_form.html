@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule Appointment - Braces on College{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="font-family: var(--font-secondary); margin-bottom: 2rem;">Schedule New Appointment</h1>
+    
+    <div class="card">
+        <form method="POST">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label for="patient_id" class="form-label">Patient *</label>
+                    <select id="patient_id" name="patient_id" class="form-select" required>
+                        <option value="">Select a patient</option>
+                        {% for patient in patients %}
+                        <option value="{{ patient.id }}">{{ patient.first_name }} {{ patient.last_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="appointment_type" class="form-label">Appointment Type *</label>
+                    <select id="appointment_type" name="appointment_type" class="form-select" required>
+                        <option value="">Select type</option>
+                        {% for appointment_type in appointment_types %}
+                        <option value="{{ appointment_type|title }}">{{ appointment_type|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label for="appointment_date" class="form-label">Date & Time *</label>
+                    <input type="datetime-local" id="appointment_date" name="appointment_date" class="form-input" value="{{ prefill_datetime }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="duration_minutes" class="form-label">Duration (minutes)</label>
+                    <select id="duration_minutes" name="duration_minutes" class="form-select">
+                        {% for duration in duration_options %}
+                        <option value="{{ duration }}" {% if duration == 30 %}selected{% endif %}>{{ duration }} minutes</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="assigned_staff_id" class="form-label">Assigned Staff</label>
+                <select id="assigned_staff_id" name="assigned_staff_id" class="form-select">
+                    <option value="">No specific staff</option>
+                    {% for staff_member in staff %}
+                    <option value="{{ staff_member.id }}">{{ staff_member.first_name }} {{ staff_member.last_name }} ({{ staff_member.role }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="chair" class="form-label">Chair</label>
+                <select id="chair" name="chair" class="form-select">
+                    <option value="">Select a chair</option>
+                    {% for chair in chairs %}
+                    <option value="{{ chair }}">{{ chair }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="notes" class="form-label">Notes</label>
+                <textarea id="notes" name="notes" class="form-textarea" rows="3" placeholder="Additional notes about the appointment..."></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary">Schedule Appointment</button>
+                <a href="{{ url_for('appointments') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

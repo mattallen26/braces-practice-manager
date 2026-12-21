@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Patient Onboarding - Braces on College</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, rgb(0,51,20) 0%, #ffffff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .onboarding-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .form-container {
+            padding: 40px;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+        }
+
+        .form-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            transition: all 0.3s ease;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .radio-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-option input[type="radio"] {
+            margin: 0;
+            margin-right: 8px;
+            width: auto;
+        }
+
+        .radio-option input[type="radio"]:checked + .radio-label {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .radio-option:has(input[type="radio"]:checked) {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .radio-label {
+            font-weight: 500;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .patient-type-toggle {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 30px;
+        }
+
+        .patient-type-toggle button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .patient-type-toggle button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .conditional-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .conditional-section.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .consent-section {
+            background: #f8f9fa;
+            margin: 30px -40px;
+            padding: 30px 40px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .consent-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .consent-section h3 i {
+            color: #667eea;
+        }
+
+        .consent-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+        }
+
+        .consent-section-title {
+            font-weight: 600;
+            color: #333;
+            margin: 20px 0 10px 0;
+            font-size: 1.1rem;
+        }
+
+        .consent-section-title:first-child {
+            margin-top: 0;
+        }
+
+        .consent-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .consent-content ul {
+            margin: 10px 0 15px 20px;
+        }
+
+        .consent-content li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            color: #555;
+        }
+
+        .consent-checkbox {
+            background: white;
+            padding: 0;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            margin-top: 20px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .consent-card {
+            position: relative;
+        }
+
+        .consent-card-header {
+            background: linear-gradient(135deg, rgb(0,51,20) 0%, rgb(0,102,40) 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .consent-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .consent-title h4 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .consent-title p {
+            margin: 5px 0 0 0;
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .consent-card-body {
+            padding: 25px;
+        }
+
+        .consent-summary p {
+            margin-bottom: 15px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .consent-summary ul {
+            margin: 15px 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .consent-summary li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        .consent-summary li i {
+            color: #28a745;
+            font-size: 1rem;
+        }
+
+        .consent-actions {
+            margin-top: 25px;
+        }
+
+        .consent-checkbox-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1.6;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .consent-checkbox-label:hover {
+            border-color: rgb(0,51,20);
+            background: #f0f0f0;
+        }
+
+        .consent-checkbox-label input[type="checkbox"] {
+            display: none;
+        }
+
+        .consent-checkmark {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgb(0,51,20);
+            border-radius: 6px;
+            position: relative;
+            flex-shrink: 0;
+            margin-top: 2px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .consent-checkbox-label input[type="checkbox"]:checked + .consent-checkmark {
+            background: rgb(0,51,20);
+            border-color: rgb(0,51,20);
+        }
+
+        .consent-checkbox-label input[type="checkbox"]:checked + .consent-checkmark::after {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 3px;
+            width: 6px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+
+        .consent-text {
+            color: #333;
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .consent-checkbox-label:has(input[type="checkbox"]:checked) {
+            border-color: rgb(0,51,20);
+            background: #e8f5e8;
+        }
+
+        .submit-section {
+            background: #f8f9fa;
+            margin: 40px -40px -40px -40px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, rgb(0,51,20) 0%, rgb(0,102,40) 100%);
+            color: white;
+            padding: 18px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 51, 20, 0.3);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 51, 20, 0.4);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+
+        .field-error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .field-error::before {
+            content: "⚠️";
+            font-size: 12px;
+        }
+
+        .form-group input.error,
+        .form-group textarea.error,
+        .form-group select.error {
+            border-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-container {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="onboarding-container">
+        <div class="header">
+            <h1><i class="fas fa-user-plus"></i> Patient Information</h1>
+            <p>Welcome to Braces on College! Please fill out your information below.</p>
+        </div>
+
+        <div class="form-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" id="onboardingForm" data-version="2.0">
+                <!-- Patient Type Selection -->
+                <div class="form-section">
+                    <h2><i class="fas fa-user"></i> Patient Information</h2>
+                    
+                    <div class="patient-type-toggle">
+                        <button type="button" class="patient-type-btn active" data-type="adult">
+                            <i class="fas fa-user"></i> Adult Patient
+                        </button>
+                        <button type="button" class="patient-type-btn" data-type="child">
+                            <i class="fas fa-child"></i> Child Patient
+                        </button>
+                    </div>
+                    
+                    <input type="hidden" id="patient_type" name="patient_type" value="adult">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="first_name">First Name <span class="required">*</span></label>
+                            <input type="text" id="first_name" name="first_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="last_name">Last Name <span class="required">*</span></label>
+                            <input type="text" id="last_name" name="last_name" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" name="email">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" name="phone">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date_of_birth">Date of Birth</label>
+                            <input type="date" id="date_of_birth" name="date_of_birth">
+                        </div>
+                        <div class="form-group">
+                            <label for="address">Address</label>
+                            <input type="text" id="address" name="address" placeholder="Street address, city, state">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="postal_code">Postal Code</label>
+                            <input type="text" id="postal_code" name="postal_code" placeholder="ZIP code or postal code">
+                        </div>
+                        <div class="form-group">
+                            <!-- Empty div to maintain grid layout -->
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="referred_by">Did anyone refer the patient?</label>
+                            <input type="text" id="referred_by" name="referred_by" placeholder="Name of person who referred">
+                        </div>
+                        <div class="form-group">
+                            <label for="dentist">Patient's Dentist</label>
+                            <input type="text" id="dentist" name="dentist" placeholder="Dentist name">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="physician">Patient's Physician</label>
+                        <input type="text" id="physician" name="physician" placeholder="Physician name">
+                    </div>
+                </div>
+
+                <!-- Adult-specific fields -->
+                <div class="form-section conditional-section show" id="adultFields">
+                    <h2><i class="fas fa-briefcase"></i> Employment Information</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="workplace">Workplace</label>
+                            <input type="text" id="workplace" name="workplace">
+                        </div>
+                        <div class="form-group">
+                            <label for="occupation">Occupation</label>
+                            <input type="text" id="occupation" name="occupation">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="marital_status">Marital Status</label>
+                        <select id="marital_status" name="marital_status">
+                            <option value="">Select marital status</option>
+                            <option value="single">Single</option>
+                            <option value="married">Married</option>
+                            <option value="divorced">Divorced</option>
+                            <option value="widowed">Widowed</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Child-specific fields -->
+                <div class="form-section conditional-section" id="childFields">
+                    <h2><i class="fas fa-graduation-cap"></i> School Information</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="school">School Name</label>
+                            <input type="text" id="school" name="school">
+                        </div>
+                        <div class="form-group">
+                            <label for="grade">Grade Level</label>
+                            <select id="grade" name="grade">
+                                <option value="">Select grade</option>
+                                <option value="0">Pre-K</option>
+                                <option value="0">Kindergarten</option>
+                                <option value="1">1st Grade</option>
+                                <option value="2">2nd Grade</option>
+                                <option value="3">3rd Grade</option>
+                                <option value="4">4th Grade</option>
+                                <option value="5">5th Grade</option>
+                                <option value="6">6th Grade</option>
+                                <option value="7">7th Grade</option>
+                                <option value="8">8th Grade</option>
+                                <option value="9">9th Grade</option>
+                                <option value="10">10th Grade</option>
+                                <option value="11">11th Grade</option>
+                                <option value="12">12th Grade</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="sports_or_hobbies">Sports or Hobbies</label>
+                        <textarea id="sports_or_hobbies" name="sports_or_hobbies" placeholder="List any sports, activities, or hobbies"></textarea>
+                    </div>
+
+                    <h2><i class="fas fa-users"></i> Responsible Person Information</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="person_responsible">Responsible Person's Name</label>
+                            <input type="text" id="person_responsible" name="person_responsible">
+                        </div>
+                        <div class="form-group">
+                            <label for="person_responsible_relationship">Relationship</label>
+                            <select id="person_responsible_relationship" name="person_responsible_relationship">
+                                <option value="">Select relationship</option>
+                                <option value="parent">Parent</option>
+                                <option value="guardian">Guardian</option>
+                                <option value="grandparent">Grandparent</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="person_responsible_workplace">Responsible Person's Workplace</label>
+                        <input type="text" id="person_responsible_workplace" name="person_responsible_workplace">
+                    </div>
+                </div>
+
+                <!-- Medical History -->
+                <div class="form-section">
+                    <h2><i class="fas fa-heartbeat"></i> Medical History</h2>
+                    
+                    <div class="form-group">
+                        <label>Have you been treated for any bleeding disorders?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="bleeding_disorders" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="bleeding_disorders" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you been treated for hepatitis?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="hepatitis" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="hepatitis" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you been treated for diabetes?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="diabetes" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="diabetes" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you been treated for epilepsy?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="epilepsy" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="epilepsy" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you been treated for headaches?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="headaches" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="headaches" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you been treated for rheumatic fever?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="rheumatic_fever" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="rheumatic_fever" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="medications">List any medications you take:</label>
+                        <textarea id="medications" name="medications" placeholder="Please list all medications you take, including dosages and frequency"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="communicable_infection_or_disease">List any communicable infections or diseases you have had:</label>
+                        <textarea id="communicable_infection_or_disease" name="communicable_infection_or_disease" placeholder="Please list any communicable diseases or infections you have had"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="heart_abnormalities">Describe any heart abnormalities you have:</label>
+                        <textarea id="heart_abnormalities" name="heart_abnormalities" placeholder="Please describe any heart conditions or abnormalities you have"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="extra_medical_information">Is there anything else you'd like to share about your health?</label>
+                        <textarea id="extra_medical_information" name="extra_medical_information" placeholder="Any additional medical information about yourself you'd like to share"></textarea>
+                    </div>
+                    
+                    <!-- Puberty question - only for child patients -->
+                    <div class="form-group" id="pubertyQuestion" style="display: none;">
+                        <label>Have you reached puberty?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="puberty" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="puberty" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dental History -->
+                <div class="form-section">
+                    <h2><i class="fas fa-tooth"></i> Dental History</h2>
+                    
+                    <div class="form-group">
+                        <label for="reason_for_coming">What's the reason you are here?</label>
+                        <textarea id="reason_for_coming" name="reason_for_coming" placeholder="Please describe the main reason for your visit"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prior_treatment">Have you had any prior dental or orthodontic treatment?</label>
+                        <textarea id="prior_treatment" name="prior_treatment" placeholder="Please describe any previous dental or orthodontic treatment you have had"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you grind your teeth?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="grind_teeth" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="grind_teeth" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you have difficulty opening your mouth?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="difficulty_opening_mouth" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="difficulty_opening_mouth" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you hear noises from your jaw joints?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="noises_from_jaw_joints" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="noises_from_jaw_joints" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you have pain in or about your ears or cheeks?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="ear_or_cheek_pain" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="ear_or_cheek_pain" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you have pain when chewing, yawning, or opening your mouth wide?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="pain_chewing_or_yawning" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="pain_chewing_or_yawning" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Does your bite feel uncomfortable?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="uncomfortable_or_unusual_bite" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="uncomfortable_or_unusual_bite" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you ever had an injury to your jaw, head, or neck?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="injury_to_jaw_head_or_neck" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="injury_to_jaw_head_or_neck" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you ever had arthritis?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="arthritis" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="arthritis" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you ever been treated for a temporomandibular disorder?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="temporomandibular_disorder" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="temporomandibular_disorder" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you suck your thumb?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="thumb_sucking" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="thumb_sucking" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you bite or suck your lip?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="lip_biting_or_sucking" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="lip_biting_or_sucking" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Have you had your tonsils and adenoids removed?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="tonsils_and_adenoids_removed" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="tonsils_and_adenoids_removed" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Do you have trouble breathing through your nose?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="trouble_breathing_through_nose" value="true">
+                                <span class="radio-label">Yes</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="trouble_breathing_through_nose" value="false">
+                                <span class="radio-label">No</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insurance Information -->
+                <div class="form-section">
+                    <h2><i class="fas fa-shield-alt"></i> Insurance Information</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="insurance_provider">Insurance Provider</label>
+                            <input type="text" id="insurance_provider" name="insurance_provider">
+                        </div>
+                        <div class="form-group">
+                            <label for="policy_number">Policy Number</label>
+                            <input type="text" id="policy_number" name="policy_number">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consent Form Section -->
+                <div class="consent-section">
+                    <h3><i class="fas fa-shield-alt"></i> Consent Form</h3>
+                    
+                    <div class="consent-content">
+                        <div class="consent-section-title">1. Purpose of This Form</div>
+                        <p>This form explains how your personal health information will be collected, used, and shared, as well as the potential risks and limitations of orthodontic treatment. Please read carefully and sign to indicate your understanding and consent.</p>
+
+                        <div class="consent-section-title">2. Collection, Use, and Disclosure of Personal Health Information</div>
+                        <p>In accordance with Ontario's Personal Health Information Protection Act (PHIPA, 2004) and PIPEDA (Federal), we collect, use, and disclose your personal health information for purposes including but not limited to:</p>
+                        <ul>
+                            <li>Providing and coordinating your orthodontic care and treatment</li>
+                            <li>Maintaining accurate health records</li>
+                            <li>Communicating with other healthcare providers (e.g., your dentist, physician, or specialist)</li>
+                            <li>Processing payments, insurance claims, and verifying benefits</li>
+                            <li>Meeting regulatory, legal, and professional obligations</li>
+                        </ul>
+                        <p>Your information will not be shared with third parties for marketing or non-treatment purposes without your explicit written consent.</p>
+
+                        <div class="consent-section-title">3. Storage and Protection of Your Information</div>
+                        <p>Your records are stored securely in accordance with legal and professional requirements. We use physical, electronic, and procedural safeguards to protect your personal health information.</p>
+                        <p>You have the right to:</p>
+                        <ul>
+                            <li>Access or request a copy of your records</li>
+                            <li>Request corrections to your information</li>
+                            <li>Withdraw consent for certain uses or disclosures (subject to legal and professional limitations)</li>
+                        </ul>
+
+                        <div class="consent-section-title">4. Nature and Purpose of Orthodontic Treatment</div>
+                        <p>Orthodontic treatment involves the movement of teeth using braces, aligners, or other appliances to improve alignment, function, and aesthetics. The treatment plan may include diagnostic imaging, impressions, digital scans, and regular progress evaluations.</p>
+
+                        <div class="consent-section-title">5. Potential Risks and Limitations</div>
+                        <p>While orthodontic treatment is generally safe and effective, you should be aware of potential risks, including:</p>
+                        <ul>
+                            <li>Temporary discomfort, soreness, or irritation of the mouth and teeth</li>
+                            <li>Tooth decay, gum disease, or staining if oral hygiene is inadequate</li>
+                            <li>Root shortening or minor changes to tooth structure</li>
+                            <li>Relapse or shifting of teeth after treatment completion (if retainers are not worn as directed)</li>
+                            <li>Allergic reactions to materials (e.g., latex, nickel)</li>
+                            <li>Temporomandibular joint (TMJ) discomfort or jaw stiffness</li>
+                            <li>Delays or changes in treatment results due to biological response or non-compliance</li>
+                        </ul>
+                        <p>Treatment outcomes depend on patient cooperation, oral hygiene, and attendance at scheduled appointments.</p>
+
+                        <div class="consent-section-title">6. Financial Responsibility</div>
+                        <p>You are responsible for payment of all treatment fees according to the agreed-upon financial plan. Insurance estimates are not guarantees of payment.</p>
+                    </div>
+
+                    <div class="consent-checkbox">
+                        <div class="consent-card">
+                            <div class="consent-card-header">
+                                <div class="consent-icon">
+                                    <i class="fas fa-file-contract"></i>
+                                </div>
+                                <div class="consent-title">
+                                    <h4>Consent Agreement</h4>
+                                    <p>Please review and accept the terms</p>
+                                </div>
+                            </div>
+                            <div class="consent-card-body">
+                                <div class="consent-summary">
+                                    <p>By checking the box below, you acknowledge that you have read and understood the consent form above and agree to:</p>
+                                    <ul>
+                                        <li><i class="fas fa-check-circle"></i> Collection and use of your personal health information</li>
+                                        <li><i class="fas fa-check-circle"></i> The nature and risks of orthodontic treatment</li>
+                                        <li><i class="fas fa-check-circle"></i> Financial responsibility for treatment fees</li>
+                                        <li><i class="fas fa-check-circle"></i> Authorization to proceed with treatment</li>
+                                    </ul>
+                                </div>
+                                <div class="consent-actions">
+                                    <label class="consent-checkbox-label">
+                                        <input type="checkbox" id="consent_checkbox" name="consent_checkbox" required>
+                                        <span class="consent-checkmark"></span>
+                                        <span class="consent-text">I have read and understood the consent form and agree to the terms outlined above.</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="submit-section">
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-check"></i> Submit Information
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const patientTypeButtons = document.querySelectorAll('.patient-type-btn');
+            const adultFields = document.getElementById('adultFields');
+            const childFields = document.getElementById('childFields');
+            const patientTypeInput = document.getElementById('patient_type');
+
+            function togglePatientType(type) {
+                // Update button states
+                patientTypeButtons.forEach(btn => btn.classList.remove('active'));
+                document.querySelector(`[data-type="${type}"]`).classList.add('active');
+
+                // Update hidden input
+                patientTypeInput.value = type;
+
+                // Show/hide conditional sections
+                if (type === 'child') {
+                    if (adultFields) adultFields.classList.remove('show');
+                    if (childFields) childFields.classList.add('show');
+                    // Show puberty question for child patients
+                    const pubertyQuestion = document.getElementById('pubertyQuestion');
+                    if (pubertyQuestion) pubertyQuestion.style.display = 'block';
+                } else {
+                    if (childFields) childFields.classList.remove('show');
+                    if (adultFields) adultFields.classList.add('show');
+                    // Hide puberty question for adult patients
+                    const pubertyQuestion = document.getElementById('pubertyQuestion');
+                    if (pubertyQuestion) pubertyQuestion.style.display = 'none';
+                }
+                
+                // Update patient type for conditional language
+                updatePatientTypeLanguage(type);
+            }
+            
+            function updatePatientTypeLanguage(type) {
+                // Update specific labels based on patient type
+                const labelUpdates = {
+                    'bleeding_disorders': {
+                        adult: 'Have you been treated for any bleeding disorders?',
+                        child: 'Has the patient been treated for any bleeding disorders?'
+                    },
+                    'hepatitis': {
+                        adult: 'Have you been treated for hepatitis?',
+                        child: 'Has the patient been treated for hepatitis?'
+                    },
+                    'diabetes': {
+                        adult: 'Have you been treated for diabetes?',
+                        child: 'Has the patient been treated for diabetes?'
+                    },
+                    'epilepsy': {
+                        adult: 'Have you been treated for epilepsy?',
+                        child: 'Has the patient been treated for epilepsy?'
+                    },
+                    'headaches': {
+                        adult: 'Have you been treated for headaches?',
+                        child: 'Has the patient been treated for headaches?'
+                    },
+                    'rheumatic_fever': {
+                        adult: 'Have you been treated for rheumatic fever?',
+                        child: 'Has the patient been treated for rheumatic fever?'
+                    },
+                    'medications': {
+                        adult: 'List any medications you take:',
+                        child: 'List any medications the patient takes:'
+                    },
+                    'communicable_infection_or_disease': {
+                        adult: 'List any communicable infections or diseases you have had:',
+                        child: 'List any communicable infections or diseases the patient has had:'
+                    },
+                    'heart_abnormalities': {
+                        adult: 'Describe any heart abnormalities you have:',
+                        child: 'Describe any heart abnormalities the patient has:'
+                    },
+                    'extra_medical_information': {
+                        adult: 'Is there anything else you\'d like to share about your health?',
+                        child: 'Is there anything else you\'d like to share about the patient\'s health?'
+                    },
+                    'reason_for_coming': {
+                        adult: 'What\'s the reason you are here?',
+                        child: 'What\'s the reason for bringing the patient in?'
+                    },
+                    'prior_treatment': {
+                        adult: 'Have you had any prior dental or orthodontic treatment?',
+                        child: 'Has the patient had any prior dental or orthodontic treatment?'
+                    },
+                    'grind_teeth': {
+                        adult: 'Do you grind your teeth?',
+                        child: 'Does the patient grind their teeth?'
+                    },
+                    'difficulty_opening_mouth': {
+                        adult: 'Do you have difficulty opening your mouth?',
+                        child: 'Does the patient have difficulty opening their mouth?'
+                    },
+                    'noises_from_jaw_joints': {
+                        adult: 'Do you hear noises from your jaw joints?',
+                        child: 'Does the patient hear noises from their jaw joints?'
+                    },
+                    'ear_or_cheek_pain': {
+                        adult: 'Do you have pain in or about your ears or cheeks?',
+                        child: 'Does the patient have pain in or about their ears or cheeks?'
+                    },
+                    'pain_chewing_or_yawning': {
+                        adult: 'Do you have pain when chewing, yawning, or opening your mouth wide?',
+                        child: 'Does the patient have pain when chewing, yawning, or opening their mouth wide?'
+                    },
+                    'uncomfortable_or_unusual_bite': {
+                        adult: 'Does your bite feel uncomfortable?',
+                        child: 'Does the patient\'s bite feel uncomfortable to them?'
+                    },
+                    'injury_to_jaw_head_or_neck': {
+                        adult: 'Have you ever had an injury to your jaw, head, or neck?',
+                        child: 'Has the patient ever had an injury to their jaw, head, or neck?'
+                    },
+                    'arthritis': {
+                        adult: 'Have you ever had arthritis?',
+                        child: 'Has the patient ever had arthritis?'
+                    },
+                    'temporomandibular_disorder': {
+                        adult: 'Have you ever been treated for a temporomandibular disorder?',
+                        child: 'Has the patient ever been treated for a temporomandibular disorder?'
+                    },
+                    'thumb_sucking': {
+                        adult: 'Do you suck your thumb?',
+                        child: 'Does the patient suck their thumb?'
+                    },
+                    'lip_biting_or_sucking': {
+                        adult: 'Do you bite or suck your lip?',
+                        child: 'Does the patient bite or suck their lip?'
+                    },
+                    'tonsils_and_adenoids_removed': {
+                        adult: 'Have you had your tonsils and adenoids removed?',
+                        child: 'Has the patient had their tonsils and adenoids removed?'
+                    },
+                    'trouble_breathing_through_nose': {
+                        adult: 'Do you have trouble breathing through your nose?',
+                        child: 'Does the patient have trouble breathing through their nose?'
+                    },
+                    'puberty': {
+                        adult: 'Have you reached puberty?',
+                        child: 'Has the patient reached puberty?'
+                    },
+                    'referred_by': {
+                        adult: 'Did anyone refer you?',
+                        child: 'Did anyone refer the patient?'
+                    },
+                    'dentist': {
+                        adult: 'What is your dentist\'s name?',
+                        child: 'Patient\'s Dentist'
+                    },
+                    'physician': {
+                        adult: 'What is your physician\'s name?',
+                        child: 'Patient\'s Physician'
+                    }
+                };
+                
+                // Update labels (including boolean questions without 'for' attribute)
+                Object.keys(labelUpdates).forEach(fieldName => {
+                    // Try to find label by 'for' attribute first
+                    let label = document.querySelector(`label[for="${fieldName}"]`);
+                    
+                    // If not found, look for label that contains the input with this name
+                    if (!label) {
+                        const input = document.querySelector(`input[name="${fieldName}"]`);
+                        if (input) {
+                            // Find the parent label or the label that contains this input
+                            label = input.closest('.form-group')?.querySelector('label');
+                        }
+                    }
+                    
+                    if (label) {
+                        label.textContent = labelUpdates[fieldName][type];
+                    }
+                });
+                
+                // Update placeholders for textareas
+                const placeholderUpdates = {
+                    'medications': {
+                        adult: 'Please list all medications you take, including dosages and frequency',
+                        child: 'Please list all medications the patient takes, including dosages and frequency'
+                    },
+                    'communicable_infection_or_disease': {
+                        adult: 'Please list any communicable diseases or infections you have had',
+                        child: 'Please list any communicable diseases or infections the patient has had'
+                    },
+                    'heart_abnormalities': {
+                        adult: 'Please describe any heart conditions or abnormalities you have',
+                        child: 'Please describe any heart conditions or abnormalities the patient has'
+                    },
+                    'extra_medical_information': {
+                        adult: 'Any additional medical information about yourself you\'d like to share',
+                        child: 'Any additional medical information about the patient you\'d like to share'
+                    },
+                    'reason_for_coming': {
+                        adult: 'Please describe the main reason for your visit',
+                        child: 'Please describe the main reason for the patient\'s visit'
+                    },
+                    'prior_treatment': {
+                        adult: 'Please describe any previous dental or orthodontic treatment you have had',
+                        child: 'Please describe any previous dental or orthodontic treatment the patient has had'
+                    }
+                };
+                
+                Object.keys(placeholderUpdates).forEach(fieldName => {
+                    const textarea = document.getElementById(fieldName);
+                    if (textarea) {
+                        textarea.placeholder = placeholderUpdates[fieldName][type];
+                    }
+                });
+            }
+
+            // Add click handlers to patient type buttons
+            patientTypeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const type = this.getAttribute('data-type');
+                    togglePatientType(type);
+                });
+            });
+
+            // Initialize the form with adult patient type (default)
+            togglePatientType('adult');
+
+            // Form validation
+            const form = document.getElementById('onboardingForm');
+            form.addEventListener('submit', function(e) {
+                const firstName = document.getElementById('first_name').value.trim();
+                const lastName = document.getElementById('last_name').value.trim();
+                const patientType = document.getElementById('patient_type').value;
+                const email = document.getElementById('email').value.trim();
+                const phone = document.getElementById('phone').value.trim();
+
+                console.log('Form submission - Patient type:', patientType);
+                console.log('Form submission - First name:', firstName);
+                console.log('Form submission - Last name:', lastName);
+
+                // Debug grade value
+                if (patientType === 'child') {
+                    const gradeValue = document.getElementById('grade').value;
+                    console.log('Form submission - Grade value:', gradeValue);
+                    console.log('Form submission - Grade selected text:', document.getElementById('grade').selectedOptions[0]?.text);
+                }
+                
+                // Debug all form data
+                const formData = new FormData(form);
+                console.log('All form data being submitted:');
+                for (let [key, value] of formData.entries()) {
+                    console.log(`${key}: ${value}`);
+                }
+
+                // Clear previous error messages
+                const existingErrors = document.querySelectorAll('.field-error');
+                existingErrors.forEach(error => error.remove());
+
+                let hasErrors = false;
+
+                // Required field validation
+                if (!firstName) {
+                    showFieldError('first_name', 'First name is required.');
+                    hasErrors = true;
+                }
+
+                if (!lastName) {
+                    showFieldError('last_name', 'Last name is required.');
+                    hasErrors = true;
+                }
+
+                // Email validation
+                if (email && !isValidEmail(email)) {
+                    showFieldError('email', 'Please enter a valid email address.');
+                    hasErrors = true;
+                }
+
+                // Phone validation (basic)
+                if (phone && !isValidPhone(phone)) {
+                    showFieldError('phone', 'Please enter a valid phone number.');
+                    hasErrors = true;
+                }
+
+                // Consent checkbox validation
+                const consentCheckbox = document.getElementById('consent_checkbox');
+                if (!consentCheckbox.checked) {
+                    showFieldError('consent_checkbox', 'You must agree to the consent form to proceed.');
+                    hasErrors = true;
+                }
+
+                // Child-specific validation
+                if (patientType === 'child') {
+                    const school = document.getElementById('school').value.trim();
+                    const personResponsible = document.getElementById('person_responsible').value.trim();
+                    
+                    if (!school) {
+                        showFieldError('school', 'School name is required for child patients.');
+                        hasErrors = true;
+                    }
+                    
+                    if (!personResponsible) {
+                        showFieldError('person_responsible', 'Responsible person\'s name is required for child patients.');
+                        hasErrors = true;
+                    }
+                }
+
+                if (hasErrors) {
+                    e.preventDefault();
+                    // Scroll to first error
+                    const firstError = document.querySelector('.field-error');
+                    if (firstError) {
+                        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return false;
+                }
+            });
+
+            // Helper function to show field errors
+            function showFieldError(fieldId, message) {
+                const field = document.getElementById(fieldId);
+                
+                // Add error class to the field
+                field.classList.add('error');
+                
+                // Create error message
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'field-error';
+                errorDiv.textContent = message;
+                
+                field.parentNode.appendChild(errorDiv);
+                
+                // Remove error class when user starts typing
+                field.addEventListener('input', function() {
+                    field.classList.remove('error');
+                    const existingError = field.parentNode.querySelector('.field-error');
+                    if (existingError) {
+                        existingError.remove();
+                    }
+                });
+            }
+
+            // Email validation helper
+            function isValidEmail(email) {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return emailRegex.test(email);
+            }
+
+            // Phone validation helper
+            function isValidPhone(phone) {
+                // Remove all non-digit characters
+                const digits = phone.replace(/\D/g, '');
+                // Check if it has 10-15 digits (reasonable phone number length)
+                return digits.length >= 10 && digits.length <= 15;
+            }
+        });
+    </script>
+</body>
+</html>

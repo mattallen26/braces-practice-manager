@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Login - Braces on College{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">Staff Portal</h1>
+        <p class="auth-subtitle">Braces on College Orthodontic Management</p>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-input" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Sign In
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %} 

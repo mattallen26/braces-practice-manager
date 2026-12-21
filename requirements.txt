@@ -1,0 +1,12 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+supabase==1.2.0
+python-dotenv==1.0.0
+gunicorn==21.2.0
+sendgrid==6.10.0
+requests==2.32.5
+stripe==12.5.1
+python-jose[cryptography]==3.5.0
+authlib==1.6.4
+PyJWT==2.8.0
+pytz==2023.3

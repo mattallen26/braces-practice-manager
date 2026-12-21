@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin-bottom: 2rem; font-family: var(--font-secondary);">Application Settings</h1>
+    
+    <!-- Settings Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2>General Settings</h2>
+            <p style="color: var(--text-light); font-size: 0.9rem;">Configure application-wide settings</p>
+        </div>
+        
+        <div class="card-body">
+            <!-- App Name Setting -->
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label for="app_name" class="form-label">Application Name</label>
+                <p style="color: var(--text-light); font-size: 0.85rem; margin-bottom: 0.5rem;">
+                    This name will appear in the navigation bar at the top left
+                </p>
+                <div style="display: flex; gap: 1rem; align-items: flex-start;">
+                    <input 
+                        type="text" 
+                        id="app_name" 
+                        class="form-input" 
+                        value="{{ settings.app_name.setting_value if settings.app_name else 'Braces on College' }}"
+                        placeholder="Enter application name"
+                        style="flex: 1;"
+                    >
+                    <button 
+                        onclick="updateSetting('app_name')" 
+                        class="btn btn-primary"
+                        style="white-space: nowrap;"
+                    >
+                        Save Name
+                    </button>
+                </div>
+                <div id="app_name_status" style="margin-top: 0.5rem;"></div>
+            </div>
+        </div>
+    </div>
+    
+    
+    <!-- Appointment Durations Card -->
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+            <h2>Appointment Durations</h2>
+            <p style="color: var(--text-light); font-size: 0.9rem;">Manage available appointment duration options (in minutes)</p>
+        </div>
+        
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Available Durations</label>
+                <div id="durations-list" class="items-list">
+                    <!-- Dynamically populated -->
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: flex-start;">
+                    <input 
+                        type="number" 
+                        id="new_duration" 
+                        class="form-input" 
+                        placeholder="Enter duration in minutes (e.g., 30)"
+                        style="flex: 1;"
+                        min="1"
+                    >
+                    <button 
+                        onclick="addListItem('durations', 'new_duration')" 
+                        class="btn btn-primary"
+                        style="white-space: nowrap;"
+                    >
+                        Add Duration
+                    </button>
+                </div>
+                <div id="durations_status" style="margin-top: 0.5rem;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Appointment Types Card -->
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+            <h2>Appointment Types</h2>
+            <p style="color: var(--text-light); font-size: 0.9rem;">Manage available appointment type options</p>
+        </div>
+        
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Available Types</label>
+                <div id="appointments-list" class="items-list">
+                    <!-- Dynamically populated -->
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: flex-start;">
+                    <input 
+                        type="text" 
+                        id="new_appointment" 
+                        class="form-input" 
+                        placeholder="Enter appointment type (e.g., Consultation)"
+                        style="flex: 1;"
+                    >
+                    <button 
+                        onclick="addListItem('appointments', 'new_appointment')" 
+                        class="btn btn-primary"
+                        style="white-space: nowrap;"
+                    >
+                        Add Type
+                    </button>
+                </div>
+                <div id="appointments_status" style="margin-top: 0.5rem;"></div>
+            </div>
+        </div>
+    
+    <!-- Chairs Card -->
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-header">
+            <h2>Chairs</h2>
+            <p style="color: var(--text-light); font-size: 0.9rem;">Manage available chair options</p>
+        </div>
+        
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Available Chairs</label>
+                <div id="chairs-list" class="items-list">
+                    <!-- Dynamically populated -->
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: flex-start;">
+                    <input 
+                        type="text" 
+                        id="new_chair" 
+                        class="form-input" 
+                        placeholder="Enter chair name (e.g., Chair 1)"
+                        style="flex: 1;"
+                    >
+                    <button 
+                        onclick="addListItem('chairs', 'new_chair')" 
+                        class="btn btn-primary"
+                        style="white-space: nowrap;"
+                    >
+                        Add Chair
+                    </button>
+                </div>
+                <div id="chairs_status" style="margin-top: 0.5rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    </div>
+
+
+        <!-- Info Box -->
+    <div class="alert alert-info" style="margin-top: 2rem;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Note:</strong> Changes to the application name will be reflected immediately across all pages after saving.
+    </div>
+</div>
+
+<style>
+.card {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.card-header {
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header h2 {
+    margin: 0;
+    font-family: var(--font-secondary);
+    font-size: 1.5rem;
+}
+
+.card-body {
+    padding: var(--spacing-lg);
+}
+
+.form-group {
+    margin-bottom: var(--spacing-md);
+}
+
+.form-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: var(--spacing-xs);
+    color: var(--text-color);
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-family: var(--font-primary);
+    font-size: 1rem;
+    transition: var(--transition);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+.btn {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: var(--border-radius);
+    font-family: var(--font-primary);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #333;
+}
+
+.alert {
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.alert-info {
+    background-color: #e3f2fd;
+    color: #1976d2;
+    border-left: 4px solid #1976d2;
+}
+
+.alert-success {
+    background-color: #e8f5e9;
+    color: #388e3c;
+    border-left: 4px solid #388e3c;
+}
+
+.alert-error {
+    background-color: #ffebee;
+    color: #c62828;
+    border-left: 4px solid #c62828;
+}
+.items-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: var(--border-radius);
+    min-height: 60px;
+}
+
+.item-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--primary-color);
+    color: white;
+    border-radius: var(--border-radius);
+    font-size: 0.9rem;
+}
+
+.item-tag button {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    font-size: 1rem;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.item-tag button:hover {
+    opacity: 1;
+}
+
+</style>
+
+<script>
+function updateSetting(settingKey) {
+    const inputElement = document.getElementById(settingKey);
+    const statusElement = document.getElementById(settingKey + '_status');
+    const newValue = inputElement.value.trim();
+    
+    if (!newValue) {
+        statusElement.innerHTML = '<span style="color: var(--error-color);">Value cannot be empty</span>';
+        return;
+    }
+    
+    // Show loading state
+    statusElement.innerHTML = '<span style="color: var(--text-light);"><i class="fas fa-spinner fa-spin"></i> Saving...</span>';
+    
+    fetch(`/api/settings/${settingKey}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ value: newValue })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            statusElement.innerHTML = '<span style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Saved successfully!</span>';
+            // Reload page after 1 second to reflect changes in navigation
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else {
+            statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> Error: ${data.error}</span>`;
+        }
+    })
+    .catch(error => {
+        statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> Error: ${error.message}</span>`;
+    });
+}
+// Load list items on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadListItems('durations');
+    loadListItems('appointments');
+    loadListItems('chairs');
+});
+
+function loadListItems(settingKey) {
+    const listElement = document.getElementById(settingKey + '-list');
+    
+    fetch(`/api/settings/${settingKey}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.setting) {
+                const items = JSON.parse(data.setting.setting_value.replace(/'/g, '"'));
+                displayListItems(settingKey, items);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading list items:', error);
+        });
+}
+
+function displayListItems(settingKey, items) {
+    const listElement = document.getElementById(settingKey + '-list');
+    listElement.innerHTML = '';
+    
+    if (!items || items.length === 0) {
+        listElement.innerHTML = '<p style="color: var(--text-light); margin: 0;">No items added yet</p>';
+        return;
+    }
+    
+    items.forEach(item => {
+        const tag = document.createElement('div');
+        tag.className = 'item-tag';
+        tag.innerHTML = `
+            <span>${item}</span>
+            <button onclick="removeListItem('${settingKey}', '${item}')" title="Remove">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+        listElement.appendChild(tag);
+    });
+}
+
+function addListItem(settingKey, inputId) {
+    const inputElement = document.getElementById(inputId);
+    const statusElement = document.getElementById(settingKey + '_status');
+    const newItem = inputElement.value.trim();
+    
+    if (!newItem) {
+        statusElement.innerHTML = '<span style="color: var(--error-color);">Please enter a value</span>';
+        setTimeout(() => statusElement.innerHTML = '', 3000);
+        return;
+    }
+    
+    statusElement.innerHTML = '<span style="color: var(--text-light);"><i class="fas fa-spinner fa-spin"></i> Adding...</span>';
+    
+    fetch(`/api/settings/list/${settingKey}/add`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ item: newItem })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            statusElement.innerHTML = '<span style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Added successfully!</span>';
+            setTimeout(() => statusElement.innerHTML = '', 3000);
+            displayListItems(settingKey, data.list);
+            inputElement.value = '';
+        } else {
+            statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> ${data.error}</span>`;
+            setTimeout(() => statusElement.innerHTML = '', 3000);
+        }
+    })
+    .catch(error => {
+        statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> Error: ${error.message}</span>`;
+        setTimeout(() => statusElement.innerHTML = '', 3000);
+    });
+}
+
+function removeListItem(settingKey, item) {
+    const statusElement = document.getElementById(settingKey + '_status');
+    
+    if (!confirm(`Are you sure you want to remove "${item}"?`)) {
+        return;
+    }
+    
+    statusElement.innerHTML = '<span style="color: var(--text-light);"><i class="fas fa-spinner fa-spin"></i> Removing...</span>';
+    
+    fetch(`/api/settings/list/${settingKey}/remove`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ item: item })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            statusElement.innerHTML = '<span style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Removed successfully!</span>';
+            setTimeout(() => statusElement.innerHTML = '', 3000);
+            displayListItems(settingKey, data.list);
+        } else {
+            statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> ${data.error}</span>`;
+            setTimeout(() => statusElement.innerHTML = '', 3000);
+        }
+    })
+    .catch(error => {
+        statusElement.innerHTML = `<span style="color: var(--error-color);"><i class="fas fa-exclamation-circle"></i> Error: ${error.message}</span>`;
+        setTimeout(() => statusElement.innerHTML = '', 3000);
+    });
+}
+
+</script>
+{% endblock %}

@@ -1,0 +1,613 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Patient - {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-actions">
+        <h1>Edit Patient</h1>
+        <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-secondary">
+            Cancel
+        </a>
+    </div>
+</div>
+
+<div class="form-container">
+    <form method="POST" class="patient-form">
+        <div class="form-section">
+            <h2>Personal Information</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="first_name">First Name *</label>
+                    <input type="text" id="first_name" name="first_name" value="{{ patient.first_name }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="last_name">Last Name *</label>
+                    <input type="text" id="last_name" name="last_name" value="{{ patient.last_name }}" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="{{ patient.email or '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" value="{{ patient.phone or '' }}">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date_of_birth">Date of Birth</label>
+                    <input type="date" id="date_of_birth" name="date_of_birth" value="{{ patient.date_of_birth or '' }}">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="address">Address</label>
+                <textarea id="address" name="address" rows="3">{{ patient.address or '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Insurance Information</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="insurance_provider">Insurance Provider</label>
+                    <input type="text" id="insurance_provider" name="insurance_provider" value="{{ patient.insurance_provider or '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="insurance_policy_number">Policy Number</label>
+                    <input type="text" id="insurance_policy_number" name="insurance_policy_number" value="{{ patient.insurance_policy_number or '' }}">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Emergency Contact</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="emergency_contact_name">Emergency Contact Name</label>
+                    <input type="text" id="emergency_contact_name" name="emergency_contact_name" value="{{ patient.emergency_contact_name or '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="emergency_contact_phone">Emergency Contact Phone</label>
+                    <input type="tel" id="emergency_contact_phone" name="emergency_contact_phone" value="{{ patient.emergency_contact_phone or '' }}">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Medical Information</h2>
+            <div class="form-group">
+                <label for="medical_history">Medical History</label>
+                <textarea id="medical_history" name="medical_history" rows="4" placeholder="Any relevant medical history, allergies, medications, etc.">{{ patient.medical_history or '' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="notes">Notes</label>
+                <textarea id="notes" name="notes" rows="3" placeholder="Additional notes about the patient">{{ patient.notes or '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Medical History</h2>
+            
+            <div class="form-group">
+                <label>Have you been treated for any bleeding disorders?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="bleeding_disorders" value="true" {{ 'checked' if patient.bleeding_disorders == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="bleeding_disorders" value="false" {{ 'checked' if patient.bleeding_disorders == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you been treated for hepatitis?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="hepatitis" value="true" {{ 'checked' if patient.hepatitis == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="hepatitis" value="false" {{ 'checked' if patient.hepatitis == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you been treated for diabetes?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="diabetes" value="true" {{ 'checked' if patient.diabetes == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="diabetes" value="false" {{ 'checked' if patient.diabetes == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you been treated for epilepsy?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="epilepsy" value="true" {{ 'checked' if patient.epilepsy == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="epilepsy" value="false" {{ 'checked' if patient.epilepsy == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you been treated for headaches?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="headaches" value="true" {{ 'checked' if patient.headaches == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="headaches" value="false" {{ 'checked' if patient.headaches == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you been treated for rheumatic fever?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="rheumatic_fever" value="true" {{ 'checked' if patient.rheumatic_fever == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="rheumatic_fever" value="false" {{ 'checked' if patient.rheumatic_fever == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="medications">List any medication you take:</label>
+                <textarea id="medications" name="medications" rows="3" placeholder="Please list all medications, dosages, and frequency">{{ patient.medications or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="communicable_infection_or_disease">List any communicable infections or diseases you have had:</label>
+                <textarea id="communicable_infection_or_disease" name="communicable_infection_or_disease" rows="3" placeholder="Please list any communicable diseases or infections">{{ patient.communicable_infection_or_disease or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="heart_abnormalities">Describe any heart abnormalities you have:</label>
+                <textarea id="heart_abnormalities" name="heart_abnormalities" rows="3" placeholder="Please describe any heart conditions or abnormalities">{{ patient.heart_abnormalities or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="extra_medical_information">Is there anything else you want to share?</label>
+                <textarea id="extra_medical_information" name="extra_medical_information" rows="3" placeholder="Any additional medical information you'd like to share">{{ patient.extra_medical_information or '' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Has the patient reached puberty?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="puberty" value="true" {{ 'checked' if patient.puberty == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="puberty" value="false" {{ 'checked' if patient.puberty == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Dental History</h2>
+            
+            <div class="form-group">
+                <label for="reason_for_coming">What's the reason for coming in?</label>
+                <textarea id="reason_for_coming" name="reason_for_coming" rows="3" placeholder="Please describe the main reason for your visit">{{ patient.reason_for_coming or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="prior_treatment">Have you had any prior treatment?</label>
+                <textarea id="prior_treatment" name="prior_treatment" rows="3" placeholder="Please describe any previous dental or orthodontic treatment">{{ patient.prior_treatment or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Do you grind your teeth?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="grind_teeth" value="true" {{ 'checked' if patient.grind_teeth == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="grind_teeth" value="false" {{ 'checked' if patient.grind_teeth == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you have difficulty opening your mouth?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="difficulty_opening_mouth" value="true" {{ 'checked' if patient.difficulty_opening_mouth == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="difficulty_opening_mouth" value="false" {{ 'checked' if patient.difficulty_opening_mouth == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you hear noises from jaw joints?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="noises_from_jaw_joints" value="true" {{ 'checked' if patient.noises_from_jaw_joints == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="noises_from_jaw_joints" value="false" {{ 'checked' if patient.noises_from_jaw_joints == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you have pain in or about the ears or cheeks?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="ear_or_cheek_pain" value="true" {{ 'checked' if patient.ear_or_cheek_pain == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="ear_or_cheek_pain" value="false" {{ 'checked' if patient.ear_or_cheek_pain == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you have pain on chewing or yawning or wide opening?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="pain_chewing_or_yawning" value="true" {{ 'checked' if patient.pain_chewing_or_yawning == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="pain_chewing_or_yawning" value="false" {{ 'checked' if patient.pain_chewing_or_yawning == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Does your bite feel uncomfortable?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="uncomfortable_or_unusual_bite" value="true" {{ 'checked' if patient.uncomfortable_or_unusual_bite == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="uncomfortable_or_unusual_bite" value="false" {{ 'checked' if patient.uncomfortable_or_unusual_bite == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you ever had an injury to your jaw, head or neck?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="injury_to_jaw_head_or_neck" value="true" {{ 'checked' if patient.injury_to_jaw_head_or_neck == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="injury_to_jaw_head_or_neck" value="false" {{ 'checked' if patient.injury_to_jaw_head_or_neck == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you ever had arthritis?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="arthritis" value="true" {{ 'checked' if patient.arthritis == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="arthritis" value="false" {{ 'checked' if patient.arthritis == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you ever been treated for a temporomandibular disorder?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="temporomandibular_disorder" value="true" {{ 'checked' if patient.temporomandibular_disorder == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="temporomandibular_disorder" value="false" {{ 'checked' if patient.temporomandibular_disorder == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you suck your thumb?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="thumb_sucking" value="true" {{ 'checked' if patient.thumb_sucking == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="thumb_sucking" value="false" {{ 'checked' if patient.thumb_sucking == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you bite or suck your lip?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="lip_biting_or_sucking" value="true" {{ 'checked' if patient.lip_biting_or_sucking == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="lip_biting_or_sucking" value="false" {{ 'checked' if patient.lip_biting_or_sucking == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Have you had tonsils and adenoids removed?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="tonsils_and_adenoids_removed" value="true" {{ 'checked' if patient.tonsils_and_adenoids_removed == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="tonsils_and_adenoids_removed" value="false" {{ 'checked' if patient.tonsils_and_adenoids_removed == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Do you have trouble breathing through your nose?</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="trouble_breathing_through_nose" value="true" {{ 'checked' if patient.trouble_breathing_through_nose == true else '' }}>
+                        <span class="radio-label">Yes</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="trouble_breathing_through_nose" value="false" {{ 'checked' if patient.trouble_breathing_through_nose == false else '' }}>
+                        <span class="radio-label">No</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2>Patient Status</h2>
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status" required>
+                    <option value="active" {{ 'selected' if patient.status == 'active' else '' }}>Active</option>
+                    <option value="inactive" {{ 'selected' if patient.status == 'inactive' else '' }}>Inactive</option>
+                    <option value="completed" {{ 'selected' if patient.status == 'completed' else '' }}>Treatment Completed</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Update Patient
+            </button>
+            <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+.patient-form {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.form-section {
+    background: white;
+    padding: 30px;
+    margin-bottom: 30px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.form-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: #333;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 10px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #000;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.radio-group {
+    display: flex;
+    gap: 20px;
+    margin-top: 10px;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 10px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    background: white;
+    transition: all 0.3s ease;
+    flex: 1;
+    justify-content: center;
+}
+
+.radio-option:hover {
+    border-color: #000;
+    background: #f8f9ff;
+}
+
+.radio-option input[type="radio"] {
+    margin: 0;
+    margin-right: 8px;
+    width: auto;
+}
+
+.radio-option input[type="radio"]:checked + .radio-label {
+    color: #000;
+    font-weight: 600;
+}
+
+.radio-option:has(input[type="radio"]:checked) {
+    border-color: #000;
+    background: #f0f0f0;
+}
+
+.radio-label {
+    font-weight: 500;
+    color: #333;
+    transition: all 0.3s ease;
+}
+
+.form-actions {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+    background: #f8f9fa;
+    margin: 30px -30px -30px -30px;
+    border-radius: 0 0 12px 12px;
+    width: 100%;
+    text-align: center;
+}
+
+.btn {
+    padding: 15px 35px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    min-width: 140px;
+    justify-content: center;
+}
+
+.btn-primary {
+    background: #000;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #333;
+    transform: translateY(-2px);
+}
+
+.btn-secondary {
+    background: #f5f5f5;
+    color: #333;
+}
+
+.btn-secondary:hover {
+    background: #e0e0e0;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-section {
+        padding: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+}
+</style>
+{% endblock %} 

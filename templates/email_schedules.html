@@ -1,0 +1,695 @@
+{% extends "base.html" %}
+
+{% block title %}Email Schedules - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1 style="font-family: var(--font-secondary);">
+            <i class="fas fa-envelope"></i> Email Schedules
+        </h1>
+        <div style="display: flex; gap: 1rem;">
+            <button onclick="reloadSchedules()" class="btn btn-secondary">
+                <i class="fas fa-sync"></i> Reload All
+            </button>
+            <a href="{{ url_for('create_email_schedule') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Schedule
+            </a>
+        </div>
+    </div>
+    
+    <div class="card">
+        {% if schedules %}
+            <table class="table" id="schedulesTable">
+                <thead>
+                    <tr>
+                        <th>Schedule Name</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Last Run</th>
+                        <th>Next Run</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr class="schedule-row">
+                        <td>
+                            <div class="schedule-info">
+                                <strong>{{ schedule.name }}</strong>
+                                {% if schedule.description %}
+                                <small class="text-muted">{{ schedule.description }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ 'primary' if schedule.schedule_type == 'appointment_reminder' else 'secondary' }}">
+                                {{ schedule.schedule_type.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="status-toggle">
+                                <label class="switch">
+                                    <input type="checkbox" 
+                                           {{ 'checked' if schedule.is_active else '' }}
+                                           onchange="toggleSchedule({{ schedule.id }}, this.checked)">
+                                    <span class="slider"></span>
+                                </label>
+                                <span class="status-text {{ 'active' if schedule.is_active else 'inactive' }}">
+                                    {{ 'Active' if schedule.is_active else 'Inactive' }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if schedule.recent_logs %}
+                                {% set last_log = schedule.recent_logs[0] %}
+                                <div class="last-run-info">
+                                    <span class="run-time">{{ last_log.execution_time[:16] }}</span>
+                                    <span class="run-status badge-{{ last_log.status }}">
+                                        {{ last_log.status.title() }}
+                                    </span>
+                                    <small class="run-stats">
+                                        {{ last_log.emails_sent }} sent, {{ last_log.emails_failed }} failed
+                                    </small>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">Never</span>
+                            {% endif %}
+                        </td>
+                           <td>
+                               <span class="next-run" data-schedule-config="{{ schedule.schedule_config }}">
+                                   <span class="text-muted">Calculating...</span>
+                               </span>
+                           </td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <button onclick="testSchedule({{ schedule.id }})" 
+                                        class="btn btn-primary" 
+                                        style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                        title="Test Schedule">
+                                    <i class="fas fa-play"></i> Test
+                                </button>
+                                <a href="{{ url_for('edit_email_schedule', schedule_id=schedule.id) }}" 
+                                   class="btn btn-secondary" 
+                                   style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                   title="Edit Schedule">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <button onclick="deleteSchedule({{ schedule.id }}, '{{ schedule.name }}')" 
+                                        class="btn btn-danger" 
+                                        style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                        title="Delete Schedule">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <h3>No Email Schedules</h3>
+                <p>Create your first email schedule to start sending automated emails to patients.</p>
+                <a href="{{ url_for('create_email_schedule') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i>
+                    Create Schedule
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Schedule Details Modal -->
+<div class="modal" id="scheduleModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Schedule Details</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSchedule(scheduleId, isActive) {
+    fetch(`/email-schedules/${scheduleId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update UI
+            const statusText = document.querySelector(`input[onchange="toggleSchedule(${scheduleId}, this.checked)"]`).parentElement.nextElementSibling;
+            statusText.textContent = data.is_active ? 'Active' : 'Inactive';
+            statusText.className = `status-text ${data.is_active ? 'active' : 'inactive'}`;
+            
+            showNotification(data.is_active ? 'Schedule activated' : 'Schedule deactivated', 'success');
+        } else {
+            showNotification(data.message || 'Error updating schedule', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error updating schedule', 'error');
+    });
+}
+
+function testSchedule(scheduleId) {
+    if (confirm('Are you sure you want to test this schedule? This will send emails to recipients.')) {
+        fetch(`/email-schedules/${scheduleId}/test`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Test execution completed. Check logs for details.', 'success');
+            } else {
+                showNotification(data.message || 'Error testing schedule', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error testing schedule', 'error');
+        });
+    }
+}
+
+function deleteSchedule(scheduleId, scheduleName) {
+    if (confirm(`Are you sure you want to delete "${scheduleName}"? This action cannot be undone.`)) {
+        fetch(`/email-schedules/${scheduleId}/delete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                showNotification('Error deleting schedule', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error deleting schedule', 'error');
+        });
+    }
+}
+
+function reloadSchedules() {
+    if (confirm('Are you sure you want to reload all schedules? This will restart the scheduler.')) {
+        fetch('/email-schedules/reload', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('All schedules reloaded successfully', 'success');
+            } else {
+                showNotification(data.message || 'Error reloading schedules', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error reloading schedules', 'error');
+        });
+    }
+}
+
+function showNotification(message, type) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    // Add to page
+    document.body.appendChild(notification);
+    
+    // Show notification
+    setTimeout(() => notification.classList.add('show'), 100);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => document.body.removeChild(notification), 300);
+    }, 3000);
+}
+
+// Calculate next run time for schedules
+function calculateNextRun(scheduleConfig) {
+    try {
+        const config = typeof scheduleConfig === 'string' ? JSON.parse(scheduleConfig) : scheduleConfig;
+        const now = new Date();
+        
+        if (config.trigger_type === 'cron') {
+            // Handle cron-style scheduling
+            if (config.day_of_week && config.day_of_week !== '*' && config.day_of_week !== 'mon' && config.day_of_week !== 'tue' && config.day_of_week !== 'wed' && config.day_of_week !== 'thu' && config.day_of_week !== 'fri' && config.day_of_week !== 'sat' && config.day_of_week !== 'sun') {
+                // Weekly schedule with numeric day (0-6)
+                const targetDay = parseInt(config.day_of_week);
+                const targetHour = parseInt(config.hour) || 9;
+                const targetMinute = parseInt(config.minute) || 0;
+                
+                let nextRun = new Date(now);
+                nextRun.setHours(targetHour, targetMinute, 0, 0);
+                
+                // Find next occurrence of target day
+                const currentDay = now.getDay();
+                const daysUntilTarget = (targetDay - currentDay + 7) % 7;
+                
+                if (daysUntilTarget === 0 && nextRun <= now) {
+                    // If it's the same day but time has passed, schedule for next week
+                    nextRun.setDate(nextRun.getDate() + 7);
+                } else {
+                    nextRun.setDate(nextRun.getDate() + daysUntilTarget);
+                }
+                
+                return nextRun;
+            } else {
+                // Daily schedule (day_of_week = "*" or specific day names)
+                const targetHour = parseInt(config.hour) || 9;
+                const targetMinute = parseInt(config.minute) || 0;
+                
+                let nextRun = new Date(now);
+                nextRun.setHours(targetHour, targetMinute, 0, 0);
+                
+                if (nextRun <= now) {
+                    nextRun.setDate(nextRun.getDate() + 1);
+                }
+                
+                return nextRun;
+            }
+        } else if (config.trigger_type === 'interval') {
+            // Handle interval scheduling
+            const days = parseInt(config.days) || 0;
+            const hours = parseInt(config.hours) || 0;
+            const minutes = parseInt(config.minutes) || 0;
+            
+            const nextRun = new Date(now);
+            nextRun.setDate(nextRun.getDate() + days);
+            nextRun.setHours(nextRun.getHours() + hours);
+            nextRun.setMinutes(nextRun.getMinutes() + minutes);
+            
+            return nextRun;
+        } else if (config.trigger_type === 'date') {
+            // Handle specific date scheduling
+            if (config.specific_date) {
+                return new Date(config.specific_date);
+            }
+        }
+        
+        return null;
+    } catch (error) {
+        console.error('Error calculating next run:', error);
+        return null;
+    }
+}
+
+// Format date for display
+function formatNextRun(nextRun) {
+    if (!nextRun) return 'Not scheduled';
+    
+    const now = new Date();
+    const diffMs = nextRun - now;
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (diffMs < 0) {
+        return 'Overdue';
+    } else if (diffDays > 0) {
+        return `${diffDays}d ${diffHours}h`;
+    } else if (diffHours > 0) {
+        return `${diffHours}h ${diffMinutes}m`;
+    } else if (diffMinutes > 0) {
+        return `${diffMinutes}m`;
+    } else {
+        return 'Now';
+    }
+}
+
+// Initialize next run calculations when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('=== EMAIL SCHEDULES PAGE LOADED ===');
+    console.log('DOM loaded, starting next run calculations...');
+    
+    const nextRunElements = document.querySelectorAll('.next-run');
+    console.log(`Found ${nextRunElements.length} next-run elements`);
+    
+    if (nextRunElements.length === 0) {
+        console.log('ERROR: No .next-run elements found!');
+        return;
+    }
+    
+    nextRunElements.forEach((element, index) => {
+        console.log(`Processing element ${index + 1}/${nextRunElements.length}`);
+        
+        const configStr = element.getAttribute('data-schedule-config');
+        console.log('Processing schedule config:', configStr);
+        
+        if (configStr) {
+            try {
+                const config = JSON.parse(configStr);
+                console.log('Parsed config:', config);
+                
+                const nextRun = calculateNextRun(configStr);
+                console.log('Calculated next run:', nextRun);
+                
+                const formattedTime = formatNextRun(nextRun);
+                console.log('Formatted time:', formattedTime);
+                
+                element.innerHTML = `<span class="next-run-time">${formattedTime}</span>`;
+                console.log(`Successfully updated element ${index + 1}`);
+            } catch (error) {
+                console.error(`Error processing element ${index + 1}:`, error);
+                console.error('Raw config string:', configStr);
+                element.innerHTML = `<span class="next-run-time">Error: ${error.message}</span>`;
+            }
+        } else {
+            console.log(`No config string for element ${index + 1}`);
+            element.innerHTML = `<span class="next-run-time">No config</span>`;
+        }
+    });
+    
+    console.log('Finished processing all next-run elements');
+    console.log('=== END EMAIL SCHEDULES PROCESSING ===');
+});
+
+function closeModal() {
+    document.getElementById('scheduleModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('scheduleModal');
+    if (event.target === modal) {
+        closeModal();
+    }
+}
+</script>
+
+<style>
+/* Table Styles - Matching appointments page */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+}
+
+.table th {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #495057;
+}
+
+.table td {
+    padding: 1rem;
+    border-bottom: 1px solid #dee2e6;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Schedule Info */
+.schedule-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.schedule-info strong {
+    font-weight: 600;
+    color: #212529;
+}
+
+.schedule-info small {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+/* Badge Styles */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 0.375rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.badge-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.badge-secondary {
+    background-color: #6c757d;
+    color: white;
+}
+
+.badge-success {
+    background-color: #28a745;
+    color: white;
+}
+
+.badge-partial {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.badge-failed {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* Status Toggle */
+.status-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 20px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 20px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 2px;
+    bottom: 2px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: #007bff;
+}
+
+input:checked + .slider:before {
+    transform: translateX(20px);
+}
+
+.status-text.active {
+    color: #28a745;
+    font-weight: 500;
+}
+
+.status-text.inactive {
+    color: #6c757d;
+}
+
+/* Last Run Info */
+.last-run-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.run-time {
+    font-weight: 500;
+    color: #495057;
+}
+
+.run-status {
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+    display: inline-block;
+    width: fit-content;
+}
+
+.run-stats {
+    font-size: 0.7rem;
+    color: #6c757d;
+}
+
+/* Next Run Time */
+.next-run-time {
+    font-weight: 500;
+    color: #495057;
+    font-size: 0.875rem;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: #6c757d;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state h3 {
+    margin-bottom: 0.5rem;
+    color: #495057;
+}
+
+.empty-state p {
+    margin-bottom: 2rem;
+}
+
+/* Notification Styles */
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 4px;
+    color: white;
+    font-weight: 500;
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+}
+
+.notification.show {
+    transform: translateX(0);
+}
+
+.notification-success {
+    background-color: #28a745;
+}
+
+.notification-error {
+    background-color: #dc3545;
+}
+
+.notification-info {
+    background-color: #17a2b8;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #495057;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .table {
+        font-size: 0.875rem;
+    }
+    
+    .table th,
+    .table td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .status-toggle {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+</style>
+{% endblock %}

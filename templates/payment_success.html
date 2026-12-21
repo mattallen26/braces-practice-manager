@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Setup Complete - Braces on College{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card" style="max-width: 600px; margin: 2rem auto; text-align: center;">
+        <div class="card-body">
+            <div style="font-size: 4rem; color: #28a745; margin-bottom: 1rem;">
+                ✓
+            </div>
+            <h1 style="font-family: var(--font-secondary); margin-bottom: 1rem;">Payment Method Saved!</h1>
+            <p class="text-muted" style="margin-bottom: 2rem;">
+                Your payment method has been securely saved and will be available for future appointments and billing.
+            </p>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Return to Dashboard</a>
+                <a href="{{ url_for('appointments') }}" class="btn btn-secondary">View Appointments</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

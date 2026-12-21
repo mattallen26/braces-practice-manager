@@ -1,0 +1,940 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar - Braces on College{% endblock %}
+
+{% block content %}
+<div class="container" id="main-content">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1 style="font-family: var(--font-secondary);">Calendar</h1>
+        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <label style="font-size: 0.9rem; color: #666; font-weight: 500;">Week Navigation:</label>
+                <a href="{{ url_for('calendar', week_offset=current_week_offset - 1) }}" 
+                   class="btn btn-secondary" 
+                   style="padding: 0.5rem 0.75rem; font-size: 0.8rem;"
+                   title="Previous Week">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                <a href="{{ url_for('calendar', week_offset=current_week_offset + 1) }}" 
+                   class="btn btn-secondary" 
+                   style="padding: 0.5rem 0.75rem; font-size: 0.8rem;"
+                   title="Next Week">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            
+            <a href="{{ url_for('calendar') }}" 
+               class="btn btn-primary" 
+               style="padding: 0.5rem 0.75rem; font-size: 0.8rem;"
+               title="Current Week">
+                Today
+            </a>
+            
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <label for="date-picker" style="font-size: 0.9rem; color: #666; font-weight: 500;">Date Selector:</label>
+                <input type="date" id="date-picker" class="form-control" style="padding: 0.5rem 0.75rem; font-size: 0.8rem; width: 150px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly Schedule -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title">
+                    Weekly Schedule 
+                    <small style="color: var(--text-light); font-weight: normal;">
+                        {{ week_start.strftime('%B %d') }} - {{ week_end.strftime('%B %d, %Y') }}
+                    </small>
+                </h2>
+                
+                {% if auth0_staff %}
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span style="font-size: 0.9rem; color: var(--text-light);">Staff Legend:</span>
+                        {% for staff in auth0_staff %}
+                            <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                <div class="staff-color-indicator" style="width: 12px; height: 12px; border-radius: 2px;" data-color="{{ staff.color }}"></div>
+                                <span style="font-size: 0.8rem; color: var(--text-light);">{{ staff.email }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="schedule-container">
+            
+            <!-- Headers -->
+            <div class="schedule-headers">
+                <div class="time-header">Time</div>
+                {% for day in week_days %}
+                    <div class="day-header clickable-day" 
+                         data-date="{{ day.date.isoformat() }}" 
+                         data-day-name="{{ day.name }}"
+                         onclick="showAvailableSlots('{{ day.date.isoformat() }}', '{{ day.name }}')">
+                        <div class="day-name">{{ day.name }}</div>
+                        <div class="day-date">{{ day.date_str }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Grid Content -->
+            <div class="schedule-grid">
+                <!-- Time column -->
+                <div class="time-column">
+                    {% for hour in range(8, 19) %}
+                        {% for quarter in range(4) %}
+                            {% if quarter == 0 %}
+                                <div class="time-slot time-label hourly-label">
+                                    {% if hour == 12 %}12:00 PM
+                                    {% elif hour > 12 %}{{ hour - 12 }}:00 PM
+                                    {% else %}{{ hour }}:00 AM
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <div class="time-slot time-label quarter-label"></div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                
+                <!-- Day columns - Only weekdays -->
+                {% for day in week_days %}
+                    <div class="day-column">
+                        {% for hour in range(8, 19) %}
+                            {% for minute in [0, 15, 30, 45] %}
+                                <div class="time-slot clickable-slot" 
+                                     data-date="{{ day.date.isoformat() }}" 
+                                     data-hour="{{ hour }}" 
+                                     data-minute="{{ minute }}"
+                                     data-datetime="{{ day.date.isoformat() }}T{{ "%02d"|format(hour) }}:{{ "%02d"|format(minute) }}:00">
+                                    {% for appointment in schedule_data %}
+                                        {% if appointment.date_str == day.date.isoformat() and appointment.hour == hour and appointment.minute == minute %}
+                                            {% set duration_slots = (appointment.duration / 15)|round(0,'ceil')|int %}
+                                            {% set duration_height = duration_slots * 22 %}
+                                            <div class="appointment-block" 
+                                                 data-appointment-id="{{ appointment.id }}"
+                                                 data-color="{{ appointment.color }}"
+                                                 data-height="{{ duration_height }}"
+                                                 data-exact-minute="{{ appointment.exact_minute }}"
+                                                 data-slot-minute="{{ appointment.minute }}"
+                                                 title="{{ appointment.title }} - {{ appointment.type }} ({{ appointment.duration }}min)">
+                                                <div class="appointment-details-horizontal">
+                                                    <span class="appointment-time">{{ appointment.time.strftime('%I:%M %p') }}</span>
+                                                    <span class="appointment-title">{{ appointment.title }}</span>
+                                                    <span class="appointment-type">{{ appointment.type }}</span>
+                                                    <span class="appointment-duration">{{ appointment.duration }}min</span>
+                                                    {% if auth0_staff %}
+                                                        <span class="appointment-staff">{{ appointment.staff_name }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Available Time Slots Modal -->
+<div id="timeSlotsModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalDayTitle">Available Time Slots</h3>
+            <span class="close" onclick="closeTimeSlotsModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div id="availableSlotsList" class="slots-grid">
+                <!-- Time slots will be populated here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Weekly Schedule Styles - Improved for better usability */
+.schedule-container {
+    overflow-x: auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    border: 1px solid #f0f0f0;
+}
+
+.schedule-headers {
+    display: grid;
+    grid-template-columns: 100px repeat(5, 1fr); /* Only 5 columns for weekdays */
+    min-width: 700px; /* Reduced width for 5 days */
+    gap: 1px;
+    background: #f8f9fa;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.schedule-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(5, 1fr); /* Only 5 columns for weekdays */
+    min-width: 700px; /* Reduced width for 5 days */
+    gap: 1px;
+    background: #f8f9fa;
+}
+
+.time-column, .day-column {
+    background: white;
+}
+
+.time-header, .day-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, #333333 100%);
+    color: white;
+    padding: 16px 12px;
+    text-align: center;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.day-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.clickable-day {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clickable-day:hover {
+    background: linear-gradient(135deg, var(--primary-color) 0%, #444444 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* Modal Styles */
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow: hidden;
+}
+
+.modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, var(--primary-color) 0%, #333333 100%);
+    color: white;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.close {
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    color: white;
+    opacity: 0.8;
+}
+
+.close:hover {
+    opacity: 1;
+}
+
+.modal-body {
+    padding: 20px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.time-slot-button {
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #333;
+    transition: all 0.2s ease;
+}
+
+.time-slot-button:hover {
+    border-color: var(--primary-color);
+    background: #f8f9ff;
+    color: var(--primary-color);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.time-slot-button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+.day-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.day-date {
+    font-size: 0.8rem;
+    opacity: 0.9;
+    font-weight: 400;
+}
+
+/* Compact time slots with clickable 5-minute intervals */
+.time-slot {
+    padding: 2px 6px;
+    height: 7px;
+    border-bottom: 1px solid #f8f9fa;
+    position: relative;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.time-slot.time-label {
+    background: linear-gradient(135deg, #fafbfc 0%, #f1f3f4 100%);
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-dark);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.time-slot.hourly-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #2c3e50;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    border-bottom: 2px solid #e0e0e0;
+    height: 22px;
+    box-sizing: border-box;
+}
+
+.time-slot.quarter-label {
+    background: white;
+    border-bottom: 1px solid #f8f9fa;
+    height: 22px;
+    box-sizing: border-box;
+}
+
+.time-slot.clickable-slot {
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    position: relative;
+    height: 22px;
+    box-sizing: border-box;
+}
+
+.time-slot.clickable-slot:hover:not(:has(.appointment-block)) {
+    background: linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%);
+    border-left-color: var(--primary-color);
+}
+
+.appointment-block {
+    padding: 4px 6px;
+    border-radius: 4px;
+    margin: 1px 0;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    border: 1px solid rgba(255,255,255,0.3);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    text-align: left;
+    overflow: visible;
+    z-index: 1;
+    color: white;
+    cursor: pointer;
+    box-sizing: border-box;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+
+
+/* Precise positioning within 15-minute slots is handled by JavaScript */
+
+.appointment-block:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    border-color: rgba(255,255,255,0.5);
+    z-index: 10;
+}
+
+.appointment-time {
+    font-weight: 700;
+    margin-bottom: 1px;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+}
+
+.appointment-title {
+    font-weight: 600;
+    margin-bottom: 1px;
+    font-size: 0.7rem;
+    line-height: 1.1;
+}
+
+.appointment-type {
+    font-size: 0.6rem;
+    opacity: 0.9;
+    margin-bottom: 1px;
+    font-style: italic;
+}
+
+.appointment-duration {
+    font-size: 0.6rem;
+    opacity: 0.9;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    margin-top: 1px;
+}
+
+.appointment-staff {
+    font-size: 0.6rem;
+    opacity: 0.8;
+    font-weight: 500;
+}
+
+.staff-color-indicator {
+    background-color: #cccccc;
+}
+
+/* Enhanced responsive design */
+@media (max-width: 1024px) {
+    .schedule-grid {
+        grid-template-columns: 80px repeat(5, 1fr);
+        min-width: 600px;
+    }
+    
+    .time-header, .day-header {
+        padding: 12px 8px;
+    }
+    
+    .day-name {
+        font-size: 0.85rem;
+    }
+    
+    .day-date {
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .schedule-grid {
+        grid-template-columns: 60px repeat(5, 1fr);
+        min-width: 500px;
+    }
+    
+    .time-slot {
+        min-height: 18px;
+        max-height: 18px;
+        padding: 2px 4px;
+    }
+    
+    .time-slot.hourly-label {
+        min-height: 22px;
+        max-height: 22px;
+    }
+    
+    .appointment-block {
+        padding: 2px 4px;
+        font-size: 0.65rem;
+        min-height: 16px;
+    }
+    
+    .appointment-time, .appointment-title {
+        font-size: 0.6rem;
+    }
+    
+    .appointment-type, .appointment-staff {
+        font-size: 0.55rem;
+    }
+}
+
+
+
+/* Side-by-side appointments in same time slot */
+.time-slot.clickable-slot:has(.appointment-block:nth-child(2)) .appointment-block:nth-child(1) {
+    right: 50%;
+    left: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(2)) .appointment-block:nth-child(2) {
+    left: 50%;
+    right: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(3)) .appointment-block:nth-child(1) {
+    right: 66.67%;
+    left: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(3)) .appointment-block:nth-child(2) {
+    left: 33.33%;
+    right: 33.33%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(3)) .appointment-block:nth-child(3) {
+    left: 66.67%;
+    right: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(4)) .appointment-block:nth-child(1) {
+    right: 75%;
+    left: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(4)) .appointment-block:nth-child(2) {
+    left: 25%;
+    right: 50%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(4)) .appointment-block:nth-child(3) {
+    left: 50%;
+    right: 25%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(4)) .appointment-block:nth-child(4) {
+    left: 75%;
+    right: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(5)) .appointment-block:nth-child(1) {
+    right: 80%;
+    left: 0;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(5)) .appointment-block:nth-child(2) {
+    left: 20%;
+    right: 60%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(5)) .appointment-block:nth-child(3) {
+    left: 40%;
+    right: 40%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(5)) .appointment-block:nth-child(4) {
+    left: 60%;
+    right: 20%;
+}
+
+.time-slot.clickable-slot:has(.appointment-block:nth-child(5)) .appointment-block:nth-child(5) {
+    left: 80%;
+    right: 0;
+}
+
+/* Context menu button for right/double click - dynamically created */
+.context-menu-button {
+    position: fixed;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.context-menu-button:hover {
+    background: #0056b3;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+}
+
+.context-menu-button i {
+    font-size: 0.7rem;
+}
+</style>
+
+<script>
+/**
+ * Calendar Interaction Handler - Enhanced for 15-minute intervals
+ * Production-ready script for appointment calendar functionality
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Initialize everything immediately - no loading delays
+    try {
+        initAppointmentBlocks();
+        initTimeSlots();
+        initCalendarPicker();
+        initStaffColors();
+    } catch (error) {
+        console.error('Error initializing calendar:', error);
+    }
+    
+    /**
+     * Setup click handlers for existing appointment blocks
+     */
+    function initAppointmentBlocks() {
+        const appointmentBlocks = document.querySelectorAll('.appointment-block');
+        
+        if (appointmentBlocks.length === 0) {
+            console.log('No appointment blocks found');
+            return;
+        }
+        
+        appointmentBlocks.forEach(function(block, index) {
+            try {
+                // Set background color from data attribute
+                const color = block.getAttribute('data-color');
+                const height = block.getAttribute('data-height');
+                if (color) {
+                    block.style.backgroundColor = color;
+                }
+                if (height) {
+                    block.style.height = height + 'px';
+                }
+                
+                // Apply precise positioning within 15-minute slots
+                const exactMinute = parseInt(block.getAttribute('data-exact-minute'));
+                const slotMinute = parseInt(block.getAttribute('data-slot-minute'));
+                
+                if (!isNaN(exactMinute) && !isNaN(slotMinute) && exactMinute !== slotMinute) {
+                    // Calculate offset: each 15-minute slot is 22px high, so each minute = 22/15 = 1.47px
+                    const minuteOffset = (exactMinute - slotMinute) * (22 / 15);
+                    block.style.transform = `translateY(${minuteOffset}px)`;
+                }
+                
+                block.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const appointmentId = this.getAttribute('data-appointment-id');
+                    if (appointmentId) {
+                        window.location.href = `/appointments/${appointmentId}/edit`;
+                    }
+                });
+            } catch (error) {
+                console.error('Error initializing appointment block:', error);
+            }
+        });
+    }
+    
+    /**
+     * Setup click handlers and hover effects for empty time slots
+     */
+    function initTimeSlots() {
+        const timeSlots = document.querySelectorAll('.clickable-slot');
+        
+        timeSlots.forEach(function(slot) {
+            // Add click handler for creating new appointments
+            slot.addEventListener('click', function(e) {
+                // Allow creating appointments even if slot already has one
+                const datetime = this.getAttribute('data-datetime');
+                
+                if (datetime) {
+                    window.location.href = `/appointments/new?prefill_datetime=${datetime}`;
+                }
+            });
+            
+            // Add right-click handler to show context menu
+            slot.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                showContextMenu(slot);
+            });
+            
+            // Add double-click handler to show context menu
+            slot.addEventListener('dblclick', function(e) {
+                e.preventDefault();
+                showContextMenu(slot);
+            });
+        });
+    }
+    
+    /**
+     * Show context menu button
+     */
+    function showContextMenu(slot) {
+        // Hide any other visible context menus
+        document.querySelectorAll('.context-menu-button').forEach(function(btn) {
+            btn.remove();
+        });
+        
+        // Create new context menu button
+        const contextButton = document.createElement('div');
+        contextButton.className = 'context-menu-button show';
+        contextButton.setAttribute('data-datetime', slot.getAttribute('data-datetime'));
+        contextButton.setAttribute('title', 'Add appointment at ' + slot.getAttribute('data-hour') + ':' + slot.getAttribute('data-minute'));
+        
+        contextButton.innerHTML = '<i class="fas fa-plus"></i><span>Add new appointment</span>';
+        
+        // Position it absolutely relative to the slot
+        const slotRect = slot.getBoundingClientRect();
+        const containerRect = document.querySelector('.schedule-grid').getBoundingClientRect();
+        
+        contextButton.style.position = 'fixed';
+        contextButton.style.top = (slotRect.top + slotRect.height / 2) + 'px';
+        contextButton.style.left = (slotRect.left + slotRect.width / 2) + 'px';
+        contextButton.style.transform = 'translate(-50%, -50%)';
+        contextButton.style.zIndex = '1000';
+        
+        // Add click handler
+        contextButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const datetime = this.getAttribute('data-datetime');
+            
+            if (datetime) {
+                window.location.href = `/appointments/new?prefill_datetime=${datetime}`;
+            }
+        });
+        
+        // Add to body
+        document.body.appendChild(contextButton);
+        
+        // Auto-hide after 3 seconds
+        setTimeout(function() {
+            if (contextButton.parentNode) {
+                contextButton.remove();
+            }
+        }, 3000);
+        
+        // Hide when clicking elsewhere
+        const hideHandler = function(e) {
+            if (!contextButton.contains(e.target) && !slot.contains(e.target)) {
+                if (contextButton.parentNode) {
+                    contextButton.remove();
+                }
+                document.removeEventListener('click', hideHandler);
+            }
+        };
+        
+        setTimeout(function() {
+            document.addEventListener('click', hideHandler);
+        }, 100);
+    }
+    
+    /**
+     * Setup calendar date picker for jumping to specific weeks
+     */
+    function initCalendarPicker() {
+        console.log("Initializing date picker...");
+        const datePicker = document.getElementById("date-picker");
+        
+        console.log("Date picker element:", datePicker);
+        
+        if (!datePicker) {
+            console.error("Date picker input not found!");
+            return;
+        }
+        
+        // Set current week start as default value
+        const weekStartString = "{{ week_start.strftime('%Y-%m-%d') }}";
+        datePicker.value = weekStartString;
+        
+        datePicker.addEventListener("change", function() {
+            const selectedDate = new Date(this.value);
+            const today = new Date();
+            
+            console.log("Selected date:", selectedDate);
+            console.log("Today:", today);
+            
+            // Reset time to midnight for accurate date calculations
+            today.setHours(0, 0, 0, 0);
+            selectedDate.setHours(0, 0, 0, 0);
+            
+            // Calculate current week start (Monday)
+            const currentWeekStart = new Date(today);
+            const currentDayOfWeek = today.getDay();
+            const daysToMonday = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
+            currentWeekStart.setDate(today.getDate() - daysToMonday);
+            
+            // Calculate selected week start (Monday)
+            const selectedWeekStart = new Date(selectedDate);
+            const selectedDayOfWeek = selectedDate.getDay();
+            const selectedDaysToMonday = selectedDayOfWeek === 0 ? 6 : selectedDayOfWeek - 1;
+            selectedWeekStart.setDate(selectedDate.getDate() - selectedDaysToMonday);
+            
+            // Calculate week difference
+            const timeDiff = selectedWeekStart.getTime() - currentWeekStart.getTime();
+            const weeksDiff = Math.round(timeDiff / (7 * 24 * 60 * 60 * 1000));
+            
+            console.log("Current week start:", currentWeekStart);
+            console.log("Selected week start:", selectedWeekStart);
+            console.log("Weeks difference:", weeksDiff);
+            
+            // Navigate to selected week
+            if (weeksDiff === 0) {
+                window.location.href = "/calendar";
+            } else {
+                window.location.href = `/calendar?week_offset=${weeksDiff}`;
+            }
+        });
+    }
+    
+    /**
+     * Initialize staff color indicators
+     */
+    function initStaffColors() {
+        const colorIndicators = document.querySelectorAll('.staff-color-indicator');
+        
+        colorIndicators.forEach(function(indicator) {
+            const color = indicator.getAttribute('data-color');
+            if (color) {
+                indicator.style.backgroundColor = color;
+            }
+        });
+    }
+});
+
+/**
+ * Show available time slots for a selected day
+ */
+function showAvailableSlots(date, dayName) {
+    console.log('showAvailableSlots called with:', date, dayName);
+    
+    const modal = document.getElementById('timeSlotsModal');
+    const modalTitle = document.getElementById('modalDayTitle');
+    const slotsList = document.getElementById('availableSlotsList');
+    
+    if (!modal || !modalTitle || !slotsList) {
+        console.error('Modal elements not found:', { modal, modalTitle, slotsList });
+        return;
+    }
+    
+    // Update modal title
+    modalTitle.textContent = `Available Time Slots - ${dayName}`;
+    
+    // Clear existing slots
+    slotsList.innerHTML = '';
+    
+    // Generate all possible time slots for the day (8 AM to 6 PM, 15-minute intervals)
+    const timeSlots = [];
+    for (let hour = 8; hour < 19; hour++) {
+        for (let minute = 0; minute < 60; minute += 15) {
+            const timeString = formatTime(hour, minute);
+            const datetime = `${date}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`;
+            
+            // Check if this time slot is already occupied
+            const isOccupied = isTimeSlotOccupied(date, hour, minute);
+            
+            if (!isOccupied) {
+                timeSlots.push({
+                    time: timeString,
+                    hour: hour,
+                    minute: minute,
+                    datetime: datetime
+                });
+            }
+        }
+    }
+    
+    // Create buttons for available time slots
+    timeSlots.forEach(slot => {
+        const button = document.createElement('button');
+        button.className = 'time-slot-button';
+        button.textContent = slot.time;
+        button.onclick = () => createAppointmentAtTime(slot.datetime, slot.hour, slot.minute);
+        slotsList.appendChild(button);
+    });
+    
+    // Show modal
+    modal.style.display = 'flex';
+    console.log('Modal should now be visible');
+}
+
+/**
+ * Close the time slots modal
+ */
+function closeTimeSlotsModal() {
+    const modal = document.getElementById('timeSlotsModal');
+    modal.style.display = 'none';
+}
+
+/**
+ * Format time for display
+ */
+function formatTime(hour, minute) {
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+    const displayMinute = String(minute).padStart(2, '0');
+    return `${displayHour}:${displayMinute} ${period}`;
+}
+
+/**
+ * Check if a time slot is already occupied
+ */
+function isTimeSlotOccupied(date, hour, minute) {
+    // Find all appointment blocks for this date
+    const appointmentBlocks = document.querySelectorAll('.appointment-block');
+    
+    for (let block of appointmentBlocks) {
+        const blockDate = block.closest('.time-slot').dataset.date;
+        const blockHour = parseInt(block.closest('.time-slot').dataset.hour);
+        const blockMinute = parseInt(block.closest('.time-slot').dataset.minute);
+        
+        if (blockDate === date && blockHour === hour && blockMinute === minute) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+/**
+ * Create a new appointment at the specified time
+ */
+function createAppointmentAtTime(datetime, hour, minute) {
+    // Close the modal first
+    closeTimeSlotsModal();
+    
+    // Redirect to new appointment page with pre-filled time
+    const appointmentUrl = `/appointments/new?date=${datetime}&hour=${hour}&minute=${minute}`;
+    window.location.href = appointmentUrl;
+}
+
+// Close modal when clicking outside of it
+window.onclick = function(event) {
+    const modal = document.getElementById('timeSlotsModal');
+    if (event.target === modal) {
+        closeTimeSlotsModal();
+    }
+}
+</script>
+{% endblock %}
